@@ -47,13 +47,19 @@ if (!citrusKey) {
       if (!Number.isFinite(balance)) {
         fail("Citrus did not return a balance", "check the account in the dashboard");
       } else if (balance < MIN_CITRUS_USD) {
-        fail(`reseller balance is $${balance.toFixed(2)}`, `top up in the dashboard: the run needs at least $${MIN_CITRUS_USD.toFixed(2)}`);
+        fail(
+          `reseller balance is $${balance.toFixed(2)}`,
+          `top up in the dashboard: the run needs at least $${MIN_CITRUS_USD.toFixed(2)}`,
+        );
       } else {
         ok(`Citrus key works; reseller balance $${balance.toFixed(2)}`);
       }
     }
   } catch (error) {
-    fail(`could not reach Citrus (${error instanceof Error ? error.message : String(error)})`, "check the connection and CITRUS_BASE_URL");
+    fail(
+      `could not reach Citrus (${error instanceof Error ? error.message : String(error)})`,
+      "check the connection and CITRUS_BASE_URL",
+    );
   }
 }
 if (env.ENABLE_DEMO_TRAFFIC === "true") {
@@ -77,20 +83,32 @@ if (programId) {
     const [config] = PublicKey.findProgramAddressSync([Buffer.from("config")], programId);
     const account = await connection.getAccountInfo(config);
     if (!account || !account.owner.equals(programId)) {
-      fail("the program has no config account on this cluster", "run npm run solana:deploy, or fix SOLANA_PROGRAM_ID / SOLANA_RPC_URL");
+      fail(
+        "the program has no config account on this cluster",
+        "run npm run solana:deploy, or fix SOLANA_PROGRAM_ID / SOLANA_RPC_URL",
+      );
     } else if (account.data.length < 106 || account.data[0] !== 2) {
-      fail("this program stores no meter key (it is the first deployment)", "use the program in .env.example, or deploy the current code");
+      fail(
+        "this program stores no meter key (it is the first deployment)",
+        "use the program in .env.example, or deploy the current code",
+      );
     } else {
       configPayee = new PublicKey(account.data.subarray(1, 33)).toBase58();
       configMeter = new PublicKey(account.data.subarray(74, 106)).toBase58();
       ok(`program ${programId.toBase58()} is initialized`);
       const envPayee = env.SOLANA_PAYEE_ADDRESS?.trim();
       if (envPayee !== configPayee) {
-        fail(`SOLANA_PAYEE_ADDRESS is ${envPayee || "empty"}, the program pays ${configPayee}`, `set SOLANA_PAYEE_ADDRESS=${configPayee}`);
+        fail(
+          `SOLANA_PAYEE_ADDRESS is ${envPayee || "empty"}, the program pays ${configPayee}`,
+          `set SOLANA_PAYEE_ADDRESS=${configPayee}`,
+        );
       }
     }
   } catch (error) {
-    fail(`could not read the program config (${error instanceof Error ? error.message : String(error)})`, "check SOLANA_RPC_URL and try again");
+    fail(
+      `could not read the program config (${error instanceof Error ? error.message : String(error)})`,
+      "check SOLANA_RPC_URL and try again",
+    );
   }
 }
 
@@ -98,14 +116,23 @@ console.log("\nKeys on this API");
 try {
   const meter = loadMeterSigner(env);
   if (!meter) {
-    fail("no meter key", "set SOLANA_METER_KEYPAIR to the meter.json of this program; without it nothing can be attested or closed");
+    fail(
+      "no meter key",
+      "set SOLANA_METER_KEYPAIR to the meter.json of this program; without it nothing can be attested or closed",
+    );
   } else if (configMeter && meter.publicKey !== configMeter) {
-    fail(`the meter key is ${meter.publicKey}, the program expects ${configMeter}`, "use the meter.json this program was initialized with");
+    fail(
+      `the meter key is ${meter.publicKey}, the program expects ${configMeter}`,
+      "use the meter.json this program was initialized with",
+    );
   } else {
     ok(`meter key ${meter.publicKey} matches the program`);
   }
 } catch (error) {
-  fail(`the meter key could not be read (${error instanceof Error ? error.message : String(error)})`, "point SOLANA_METER_KEYPAIR at a solana-keygen JSON file");
+  fail(
+    `the meter key could not be read (${error instanceof Error ? error.message : String(error)})`,
+    "point SOLANA_METER_KEYPAIR at a solana-keygen JSON file",
+  );
 }
 
 let operator: Keypair | undefined;
@@ -115,22 +142,34 @@ try {
   if (json) operator = keypairFromJsonEnv(json, "SOLANA_OPERATOR_KEYPAIR_JSON");
   else if (path) operator = loadKeypair(path, "SOLANA_OPERATOR_KEYPAIR");
 } catch (error) {
-  fail(`the operator key could not be read (${error instanceof Error ? error.message : String(error)})`, "point SOLANA_OPERATOR_KEYPAIR at a solana-keygen JSON file");
+  fail(
+    `the operator key could not be read (${error instanceof Error ? error.message : String(error)})`,
+    "point SOLANA_OPERATOR_KEYPAIR at a solana-keygen JSON file",
+  );
 }
 if (!operator) {
   if (!env.SOLANA_OPERATOR_KEYPAIR?.trim() && !env.SOLANA_OPERATOR_KEYPAIR_JSON?.trim()) {
-    fail("no operator key", "set SOLANA_OPERATOR_KEYPAIR; without it the deposit is not read from the escrow and the eSIM is never funded");
+    fail(
+      "no operator key",
+      "set SOLANA_OPERATOR_KEYPAIR; without it the deposit is not read from the escrow and the eSIM is never funded",
+    );
   }
 } else {
   try {
     const lamports = await connection.getBalance(operator.publicKey);
     if (lamports < MIN_OPERATOR_LAMPORTS) {
-      fail(`the operator ${operator.publicKey.toBase58()} holds ${lamports / 1e9} SOL`, "send it at least 0.01 SOL for fees (faucet.solana.com on devnet)");
+      fail(
+        `the operator ${operator.publicKey.toBase58()} holds ${lamports / 1e9} SOL`,
+        "send it at least 0.01 SOL for fees (faucet.solana.com on devnet)",
+      );
     } else {
       ok(`operator ${operator.publicKey.toBase58()} holds ${lamports / 1e9} SOL`);
     }
   } catch (error) {
-    fail(`could not read the operator balance (${error instanceof Error ? error.message : String(error)})`, "check SOLANA_RPC_URL and try again");
+    fail(
+      `could not read the operator balance (${error instanceof Error ? error.message : String(error)})`,
+      "check SOLANA_RPC_URL and try again",
+    );
   }
   if (configPayee && operator.publicKey.toBase58() !== configPayee) {
     note("the operator is not the payee: claims and closes work, the treasury sweep does not");
@@ -140,10 +179,17 @@ if (!operator) {
 console.log("\nExposure");
 const origin = env.FRONTEND_ORIGIN?.trim() ?? "";
 if (citrusKey && origin !== "" && !/localhost|127\.0\.0\.1/.test(origin)) {
-  fail(`FRONTEND_ORIGIN is ${origin}: this API is set up for a public app`, "run the real eSIM on a laptop; devnet USDC is free and anyone could spend the reseller balance");
+  fail(
+    `FRONTEND_ORIGIN is ${origin}: this API is set up for a public app`,
+    "run the real eSIM on a laptop; devnet USDC is free and anyone could spend the reseller balance",
+  );
 } else {
   ok("local origin: the Citrus key is not behind a public app");
 }
 
-console.log(failures === 0 ? "\nReady. Start the API and follow docs/real-esim.md from step 3." : `\n${failures} thing${failures === 1 ? "" : "s"} to fix before the run.`);
+console.log(
+  failures === 0
+    ? "\nReady. Start the API and follow docs/real-esim.md from step 3."
+    : `\n${failures} thing${failures === 1 ? "" : "s"} to fix before the run.`,
+);
 process.exit(failures === 0 ? 0 : 1);

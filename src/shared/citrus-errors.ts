@@ -59,9 +59,7 @@ export class CitrusTerminateWithBalanceError extends Error {
   readonly walletMicroUsd: bigint;
 
   constructor(iccid: string, walletMicroUsd: bigint) {
-    super(
-      `cannot terminate eSIM ${iccid}: the wallet still has ${walletMicroUsd} micro-USD; defund first`,
-    );
+    super(`cannot terminate eSIM ${iccid}: the wallet still has ${walletMicroUsd} micro-USD; defund first`);
     this.name = "CitrusTerminateWithBalanceError";
     this.iccid = iccid;
     this.walletMicroUsd = walletMicroUsd;
@@ -70,11 +68,7 @@ export class CitrusTerminateWithBalanceError extends Error {
 
 /** Maps a raw Citrus error object (any shape the API returns) to the classes
  * above. `undefined` code falls back to a plain CitrusApiError. */
-export function citrusErrorFromBody(
-  httpStatus: number,
-  body: unknown,
-  retryAfterSeconds?: number,
-): CitrusApiError {
+export function citrusErrorFromBody(httpStatus: number, body: unknown, retryAfterSeconds?: number): CitrusApiError {
   const code = bodyCode(body);
   const detail = bodyDetail(body) ?? defaultDetail(code) ?? `HTTP ${httpStatus}`;
 

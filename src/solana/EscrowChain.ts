@@ -24,7 +24,14 @@ import {
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
 import { SOLANA_RPC_URL, SOLANA_USDC_MINT, SPL_TOKEN_PROGRAM_ID } from "../shared/solana/constants.ts";
-import { checkpointData, claimData, closeData, decodeEscrow, type EscrowState, type SignedVoucher } from "../shared/solana/escrow.ts";
+import {
+  checkpointData,
+  claimData,
+  closeData,
+  decodeEscrow,
+  type EscrowState,
+  type SignedVoucher,
+} from "../shared/solana/escrow.ts";
 import { isSolanaAddress } from "../shared/solana/base58.ts";
 import { closeVoucherMessage } from "../shared/solana/voucher.ts";
 
@@ -241,7 +248,11 @@ export class SolanaEscrowChain implements EscrowChain {
 
 /** A solana-keygen secret: a JSON array of 64 bytes. The value is never logged. */
 export function keypairFromBytes(bytes: unknown, label: string): Keypair {
-  if (!Array.isArray(bytes) || bytes.length !== 64 || bytes.some((n) => !Number.isInteger(n) || (n as number) < 0 || (n as number) > 255)) {
+  if (
+    !Array.isArray(bytes) ||
+    bytes.length !== 64 ||
+    bytes.some((n) => !Number.isInteger(n) || (n as number) < 0 || (n as number) > 255)
+  ) {
     throw new Error(`${label}: expected the JSON array of 64 bytes that solana-keygen writes`);
   }
   return Keypair.fromSecretKey(Uint8Array.from(bytes as number[]));
@@ -280,14 +291,17 @@ export function createEscrowChain(env: Record<string, string | undefined>): Escr
   const keypairPath = env.SOLANA_OPERATOR_KEYPAIR?.trim();
   const programId = env.SOLANA_PROGRAM_ID?.trim();
   const payee = env.SOLANA_PAYEE_ADDRESS?.trim();
-  if ((!keypairJson && !keypairPath) || !isSolanaAddress(programId) || !isSolanaAddress(payee)) return undefined;
+  if (!isSolanaAddress(programId) || !isSolanaAddress(payee)) return undefined;
   const operator = keypairJson
     ? keypairFromJsonEnv(keypairJson, "SOLANA_OPERATOR_KEYPAIR_JSON")
-    : loadKeypair(keypairPath!, "SOLANA_OPERATOR_KEYPAIR");
+    : keypairPath
+      ? loadKeypair(keypairPath, "SOLANA_OPERATOR_KEYPAIR")
+      : undefined;
+  if (operator === undefined) return undefined;
   return new SolanaEscrowChain({
     rpcUrl: env.SOLANA_RPC_URL?.trim() || SOLANA_RPC_URL,
-    programId: programId!,
-    payee: payee!,
+    programId,
+    payee,
     usdcMint: SOLANA_USDC_MINT,
     operator,
   });

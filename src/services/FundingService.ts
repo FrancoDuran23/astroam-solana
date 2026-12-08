@@ -64,7 +64,7 @@ export class FundingService {
    * run has gap ≤ 0 and does nothing. See the module doc for crash recovery.
    */
   async ensureFunded(input: { iccid: string; userRef: string; channelId: string }): Promise<EnsureFundedResult> {
-    const { iccid, userRef, channelId } = input;
+    const { iccid, channelId } = input;
     const row = this.esimStore.get(iccid);
     if (row === undefined) {
       return { funded: false, reason: "no_row" };

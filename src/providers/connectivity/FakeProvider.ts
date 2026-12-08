@@ -52,7 +52,8 @@ export class FakeProvider implements ConnectivityProvider {
   async provisionEsim(userRef: string, label?: string): Promise<EsimRecord> {
     const existingIccid = this.byUserRef.get(userRef);
     if (existingIccid !== undefined) {
-      const existing = this.byIccid.get(existingIccid)!;
+      const existing = this.byIccid.get(existingIccid);
+      if (existing === undefined) throw new Error(`FakeProvider: missing eSIM ${existingIccid}`);
       if (existing.status !== "terminated") {
         return this.recordFor(existing);
       }
@@ -98,7 +99,7 @@ export class FakeProvider implements ConnectivityProvider {
     }
     state.walletMicroUsd += BigInt(amountCents) * 10_000n;
     state.fundingRequests.push({ amountCents, at: this.now().toISOString() });
-    if (state.status === "suspended" && state.defundPending === false) {
+    if (state.status === "suspended") {
       // A successful fund reactivates Citrus eSIMs (the prepaid wallet is the
       // data limit): the caller decides whether that is desired (FundingService
       // skips while the session is closing).
@@ -187,4 +188,3 @@ export class FakeProvider implements ConnectivityProvider {
     };
   }
 }
-

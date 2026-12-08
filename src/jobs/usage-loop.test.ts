@@ -37,7 +37,9 @@ type UsageHarness = {
 
 type VoucherStub = { kind: "signed"; envelope: { voucher: { cumulativeAmount: string } } } | { kind: "unsigned" };
 
-async function buildHarness(over: { row?: Partial<EsimRecordRow>; chargedMicroUsd?: bigint } = {}): Promise<UsageHarness> {
+async function buildHarness(
+  over: { row?: Partial<EsimRecordRow>; chargedMicroUsd?: bigint } = {},
+): Promise<UsageHarness> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "usage-loop-"));
   const store = openEsimStore(path.join(dir, "esim.json"));
   const provider = new FakeProvider();
@@ -109,7 +111,10 @@ test("unpaid cap: with no signed voucher covering the accrued amount, the eSIM i
   const first = await h.loop.runOnce(h.iccid);
   assert.equal(first.suspendedByUnpaid, true);
   assert.equal(h.provider.sim(h.iccid).status, "suspended");
-  assert.equal(h.stamped.some((l) => l.reason === "unpaid_cap_exceeded_suspend"), true);
+  assert.equal(
+    h.stamped.some((l) => l.reason === "unpaid_cap_exceeded_suspend"),
+    true,
+  );
 });
 
 test("unpaid cap: a signed voucher that covers the accrued amount resumes the eSIM", async () => {
@@ -133,7 +138,10 @@ test("unpaid cap: a signed voucher that covers the accrued amount resumes the eS
   assert.equal(resumed.suspendedByUnpaid, false);
   assert.equal(h.provider.sim(h.iccid).status, "active");
   assert.equal(resumed.voucherCumulativeAmountRaw, expected);
-  assert.equal(h.stamped.some((l) => l.reason === "unpaid_covered_resume"), true);
+  assert.equal(
+    h.stamped.some((l) => l.reason === "unpaid_covered_resume"),
+    true,
+  );
 });
 
 test("within the cap nothing is suspended (a signed voucher keeps the total covered)", async () => {
@@ -151,7 +159,10 @@ test("skips: a row in closing, a pending defund or no row touch neither the prov
   const h = await buildHarness();
   h.setVoucher({ kind: "unsigned" });
 
-  await h.store.update(h.iccid, (r) => ({ ...r!, closing: { step: "defund_solicitado", startedAt: new Date().toISOString() } }));
+  await h.store.update(h.iccid, (r) => ({
+    ...r!,
+    closing: { step: "defund_solicitado", startedAt: new Date().toISOString() },
+  }));
   const closing = await h.loop.runOnce(h.iccid);
   assert.equal(closing.skipped, "closing");
   assert.equal(closing.equivalentBytes, 0n);
@@ -192,7 +203,9 @@ test("never throws: a network error in getUsage is logged and the tick returns z
   const loop = new UsageLoop({
     provider: flaky,
     esimStore: h.store,
-    meter: { processCumulative: async () => ({ voucher: { kind: "unsigned" }, actionApplied: null }) } as unknown as IntegratedMeterService,
+    meter: {
+      processCumulative: async () => ({ voucher: { kind: "unsigned" }, actionApplied: null }),
+    } as unknown as IntegratedMeterService,
     balancePort: { getChannelBalance: async () => DEPOSIT_RAW },
     markupBps: MARKUP_BPS,
     usdcUsdRateBps: USDC_USD_RATE_BPS,
@@ -203,6 +216,15 @@ test("never throws: a network error in getUsage is logged and the tick returns z
     logger: (line) => h.stamped.push(line as Record<string, unknown>),
   });
   const result = await loop.runOnce(iccid);
-  assert.deepEqual(result, { skipped: null, chargedMicroUsd: 0n, equivalentBytes: 0n, voucherCumulativeAmountRaw: 0n, suspendedByUnpaid: false });
-  assert.equal(h.stamped.some((l) => l.reason === "usage_reading_failed"), true);
+  assert.deepEqual(result, {
+    skipped: null,
+    chargedMicroUsd: 0n,
+    equivalentBytes: 0n,
+    voucherCumulativeAmountRaw: 0n,
+    suspendedByUnpaid: false,
+  });
+  assert.equal(
+    h.stamped.some((l) => l.reason === "usage_reading_failed"),
+    true,
+  );
 });

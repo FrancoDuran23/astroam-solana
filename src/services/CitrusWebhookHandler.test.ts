@@ -106,8 +106,15 @@ test("handle: malformed payload is logged and accepted (200-class), never throws
   const { handler, store, stamped } = makeHarness();
   await store.update("FAKE-1", () => seedRow("FAKE-1"));
   const result = await handler.handle({ this_is_not: "an event", id: 42 });
-  assert.deepEqual(result, { accepted: true, handled: "malformed", reason: "payload cannot be parsed as a Citrus event" });
-  assert.equal(stamped.some((l) => l.reason === "webhook_malformed"), true);
+  assert.deepEqual(result, {
+    accepted: true,
+    handled: "malformed",
+    reason: "payload cannot be parsed as a Citrus event",
+  });
+  assert.equal(
+    stamped.some((l) => l.reason === "webhook_malformed"),
+    true,
+  );
   // Store untouched.
   assert.equal(store.get("FAKE-1")!.defund, null);
 });
@@ -150,12 +157,14 @@ test("handle esim.balance_depleted: marks the record cut without a provider call
   const { store, handler } = makeHarness();
   const iccid = "CUT-1";
   await store.update(iccid, () => seedRow(iccid));
-  const result = accept(await handler.handle({
-    id: "evt-cut-1",
-    event: "esim.balance_depleted",
-    created_at: "2026-09-24T10:00:00.000Z",
-    data: { esim_id: iccid },
-  }));
+  const result = accept(
+    await handler.handle({
+      id: "evt-cut-1",
+      event: "esim.balance_depleted",
+      created_at: "2026-09-24T10:00:00.000Z",
+      data: { esim_id: iccid },
+    }),
+  );
   assert.equal(result.handled, "processed");
   assert.equal(store.get(iccid)!.status, "cut");
 });
@@ -164,19 +173,24 @@ test("handle: an unknown event type is logged and answered processed (R10)", asy
   const { store, handler, stamped } = makeHarness();
   const iccid = "IGN-1";
   await store.update(iccid, () => seedRow(iccid));
-  const result = accept(await handler.handle({
-    id: "evt-x",
-    event: "esim.data_usage_threshold",
-    created_at: "2026-09-24T10:00:00.000Z",
-    data: { esim_id: iccid },
-  }));
+  const result = accept(
+    await handler.handle({
+      id: "evt-x",
+      event: "esim.data_usage_threshold",
+      created_at: "2026-09-24T10:00:00.000Z",
+      data: { esim_id: iccid },
+    }),
+  );
   assert.equal(result.handled, "processed");
   assert.equal(store.get(iccid)!.status, "active");
-  assert.equal(stamped.some((l) => l.reason === "webhook_event_deferred"), true);
+  assert.equal(
+    stamped.some((l) => l.reason === "webhook_event_deferred"),
+    true,
+  );
 });
 
 test("replay: reprocesses recorded-but-unprocessed events at boot (crash between 200 and processing)", async () => {
-  const { dir, log, store } = makeHarness();
+  const { log, store } = makeHarness();
   const iccid = "REPLAY-1";
   await store.update(iccid, () => defundPendingRow(iccid));
   // Simulate the crash: the event was persisted (pre-200) but never processed.
@@ -184,7 +198,12 @@ test("replay: reprocesses recorded-but-unprocessed events at boot (crash between
     id: "evt-replay-1",
     event: "esim.defunded",
     createdAt: "2026-09-24T10:00:00.000Z",
-    payload: { id: "evt-replay-1", event: "esim.defunded", created_at: "2026-09-24T10:00:00.000Z", data: { esim_id: iccid, returned_usd: 0.5 } },
+    payload: {
+      id: "evt-replay-1",
+      event: "esim.defunded",
+      created_at: "2026-09-24T10:00:00.000Z",
+      data: { esim_id: iccid, returned_usd: 0.5 },
+    },
   });
   const logPath = log.path;
   const reopened = WebhookEventLog.open(logPath);
@@ -197,25 +216,31 @@ test("replay: reprocesses recorded-but-unprocessed events at boot (crash between
   // After replay the record is marked processed, so a second replay is a no-op.
   await handler.replay();
   assert.equal(store.get(iccid)!.defund!.returnedMicroUsd, 500_000n);
-  void dir;
 });
 
 test("handle esim.defunded for an unknown/missing iccid warns but never throws", async () => {
   const { store, handler, stamped } = makeHarness();
-  const unknown = accept(await handler.handle({
-    id: "evt-unknown",
-    event: "esim.defunded",
-    created_at: "2026-09-24T10:00:00.000Z",
-    data: { esim_id: "NO-SUCH-ICCID", returned_usd: 0.25 },
-  }));
+  const unknown = accept(
+    await handler.handle({
+      id: "evt-unknown",
+      event: "esim.defunded",
+      created_at: "2026-09-24T10:00:00.000Z",
+      data: { esim_id: "NO-SUCH-ICCID", returned_usd: 0.25 },
+    }),
+  );
   assert.equal(unknown.handled, "processed");
-  assert.equal(stamped.some((l) => l.reason === "webhook_unknown_esim"), true);
-  const missing = accept(await handler.handle({
-    id: "evt-missing",
-    event: "esim.defunded",
-    created_at: "2026-09-24T10:00:00.000Z",
-    data: { returned_usd: 0.25 },
-  }));
+  assert.equal(
+    stamped.some((l) => l.reason === "webhook_unknown_esim"),
+    true,
+  );
+  const missing = accept(
+    await handler.handle({
+      id: "evt-missing",
+      event: "esim.defunded",
+      created_at: "2026-09-24T10:00:00.000Z",
+      data: { returned_usd: 0.25 },
+    }),
+  );
   assert.equal(missing.handled, "processed");
   assert.equal(store.list().length, 0);
 });

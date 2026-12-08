@@ -4,9 +4,6 @@
 // a given deposit supports. Pure bigint functions — no floats, no provider
 // calls (AC-R5).
 
-/** 1e-7 USDC raw unit in micro-USD: 1 USDC = 10_000_000 raw = 1_000_000 micro. */
-const MICRO_USD_PER_RAW = 10n;
-
 /**
  * Spec v2 §6.2 — the ONLY way charged consumption becomes bytes:
  *
@@ -40,9 +37,7 @@ export function equivalentBytes(
     throw new RangeError("equivalentBytes: pricePerMbRaw must be positive");
   }
   const denominator = BigInt(usdcUsdRateBps) * pricePerMbRaw;
-  return (
-    (chargedSessionMicroUsd * BigInt(markupBps) * 10_000_000n) / denominator
-  );
+  return (chargedSessionMicroUsd * BigInt(markupBps) * 10_000_000n) / denominator;
 }
 
 /**
@@ -56,11 +51,7 @@ export function equivalentBytes(
  * i.e. 2_000 MB at the Brazil tariff -> the user's $3.33 purchases as much
  * raw as the raw $5.00 the merchant deposited, after the markup (D5).
  */
-export function maxWalletCents(
-  depositRaw: bigint,
-  usdcUsdRateBps: number,
-  markupBps: number,
-): number {
+export function maxWalletCents(depositRaw: bigint, usdcUsdRateBps: number, markupBps: number): number {
   if (depositRaw < 0n) {
     throw new RangeError("maxWalletCents: depositRaw must be non-negative");
   }

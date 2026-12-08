@@ -45,14 +45,26 @@ test("unprocessed() returns what is not marked; markProcessed clears it durably"
   const log = WebhookEventLog.open(logPath);
   log.record({ id: "evt-a", event: "a", createdAt: "x", payload: {} });
   log.record({ id: "evt-b", event: "b", createdAt: "x", payload: {} });
-  assert.deepEqual(log.unprocessed().map((r) => r.id).sort(), ["evt-a", "evt-b"]);
+  assert.deepEqual(
+    log
+      .unprocessed()
+      .map((r) => r.id)
+      .sort(),
+    ["evt-a", "evt-b"],
+  );
 
   log.markProcessed("evt-a");
-  assert.deepEqual(log.unprocessed().map((r) => r.id), ["evt-b"]);
+  assert.deepEqual(
+    log.unprocessed().map((r) => r.id),
+    ["evt-b"],
+  );
 
   // Durability: reopening does not revive the one already processed.
   const reopened = WebhookEventLog.open(logPath);
-  assert.deepEqual(reopened.unprocessed().map((r) => r.id), ["evt-b"]);
+  assert.deepEqual(
+    reopened.unprocessed().map((r) => r.id),
+    ["evt-b"],
+  );
   assert.equal(reopened.seen("evt-a"), true);
 });
 
@@ -61,7 +73,10 @@ test("markProcessed of an unknown id does not crash (safe loop)", () => {
   const log = WebhookEventLog.open(logPath);
   log.record({ id: "evt-x", event: "x", createdAt: "x", payload: {} });
   log.markProcessed("evt-inexistente");
-  assert.deepEqual(log.unprocessed().map((r) => r.id), ["evt-x"]);
+  assert.deepEqual(
+    log.unprocessed().map((r) => r.id),
+    ["evt-x"],
+  );
 });
 
 test("a corrupt line (crash halfway through an append) is discarded; the valid ones before/after remain", () => {
@@ -74,7 +89,7 @@ test("a corrupt line (crash halfway through an append) is discarded; the valid o
   const reopened = WebhookEventLog.open(logPath);
   assert.equal(reopened.seen("evt-1"), true);
   assert.equal(reopened.seen("evt-2"), true);
-  assert.equal(reopened.get(" evt-truncado") , undefined);
+  assert.equal(reopened.get(" evt-truncado"), undefined);
 });
 
 test("a structurally invalid record (schema) does not enter the dedup", () => {

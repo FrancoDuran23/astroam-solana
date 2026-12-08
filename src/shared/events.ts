@@ -123,7 +123,8 @@ export function createWebhookSink(options: WebhookSinkOptions): WebhookSink {
     draining = true;
     try {
       while (queue.length > 0) {
-        const envelope = queue.shift()!;
+        const envelope = queue.shift();
+        if (envelope === undefined) break;
         try {
           await withRetry(() => deliverOnce(envelope), {
             ...(options.sleep !== undefined ? { sleep: options.sleep } : {}),
@@ -158,10 +159,7 @@ export function createWebhookSink(options: WebhookSinkOptions): WebhookSink {
  */
 export function createEventEmitter(
   webhookSink?: WebhookSink,
-): <TData = Record<string, unknown>>(
-  input: EmitInput<TData>,
-  write?: (line: string) => void,
-) => EventEnvelope<TData> {
+): <TData = Record<string, unknown>>(input: EmitInput<TData>, write?: (line: string) => void) => EventEnvelope<TData> {
   return (input, write) => {
     const envelope = emit(input, write);
     webhookSink?.enqueue(envelope as EventEnvelope);

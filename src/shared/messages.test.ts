@@ -67,7 +67,7 @@ test("message1Schema rejects a leading-zero cumulativeAmount (review finding, Lo
   assert.equal(result.success, false);
 });
 
-test("message1Schema accepts \"0\" as cumulativeAmount", () => {
+test('message1Schema accepts "0" as cumulativeAmount', () => {
   const result = message1Schema.safeParse({ ...canonicalMessage1, cumulativeAmount: "0" });
   assert.equal(result.success, true);
 });
@@ -177,10 +177,7 @@ test("message2UnsignedSchema accepts null sessionId and meterReadingId (fail-clo
 
 test("message2UnsignedSchema rejects empty-string sessionId or meterReadingId — null only, never a placeholder", () => {
   assert.equal(message2UnsignedSchema.safeParse({ ...canonicalUnsigned, sessionId: "" }).success, false);
-  assert.equal(
-    message2UnsignedSchema.safeParse({ ...canonicalUnsigned, meterReadingId: "" }).success,
-    false,
-  );
+  assert.equal(message2UnsignedSchema.safeParse({ ...canonicalUnsigned, meterReadingId: "" }).success, false);
 });
 
 test("buildUnsigned derives retryable and HTTP status from REASONS, never from the caller", () => {

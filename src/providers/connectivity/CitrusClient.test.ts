@@ -8,17 +8,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AxiosError } from "axios";
-import {
-  CitrusClient,
-  type HttpClient,
-  type CitrusClientOptions,
-  type CitrusEsim,
-} from "./CitrusClient.ts";
-import {
-  CitrusApiError,
-  CitrusResellerBalanceError,
-  CitrusRateLimitedError,
-} from "../../shared/citrus-errors.ts";
+import { CitrusClient, type HttpClient, type CitrusClientOptions } from "./CitrusClient.ts";
+import { CitrusApiError, CitrusResellerBalanceError, CitrusRateLimitedError } from "../../shared/citrus-errors.ts";
 
 const API_BASE = "https://citrus.test/api/v2/reseller";
 
@@ -46,7 +37,10 @@ function httpStub(spec: HttpSpec): HttpClient {
   };
 }
 
-function makeClient(spec: HttpSpec, over: Partial<CitrusClientOptions> = {}): {
+function makeClient(
+  spec: HttpSpec,
+  over: Partial<CitrusClientOptions> = {},
+): {
   client: CitrusClient;
   calls: NonNullable<HttpSpec["calls"]>;
 } {
@@ -110,7 +104,7 @@ test("detail: reads wallet + charged (U2) and parses", async () => {
 
 test("429 is retryable (up to 4 attempts) and a Retry-After wins", async () => {
   let tries = 0;
-  const { client, calls } = makeClient({
+  const { client } = makeClient({
     get: () => {
       tries += 1;
       if (tries < 3) throw apiError(429, "RATE_LIMITED", { "retry-after": "2" });
@@ -123,7 +117,11 @@ test("429 is retryable (up to 4 attempts) and a Retry-After wins", async () => {
 });
 
 test("the final 429 error (no success) carries retryAfterSeconds and is a CitrusRateLimitedError", async () => {
-  const { client } = makeClient({ get: () => { throw apiError(429, "RATE_LIMITED", { "retry-after": "5" }); } });
+  const { client } = makeClient({
+    get: () => {
+      throw apiError(429, "RATE_LIMITED", { "retry-after": "5" });
+    },
+  });
   await assert.rejects(client.detail("x"), (error: unknown) => {
     assert.equal(error instanceof CitrusRateLimitedError, true);
     assert.equal(error instanceof CitrusApiError, true);

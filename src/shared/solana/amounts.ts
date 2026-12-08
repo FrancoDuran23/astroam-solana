@@ -17,7 +17,7 @@ export function parseDecimalToAtomic(value: string, decimals: number): bigint {
   const padded = (frac + "0".repeat(decimals)).slice(0, decimals);
   let atomic = BigInt(whole ?? "0") * 10n ** BigInt(decimals) + BigInt(padded === "" ? "0" : padded);
   const extra = frac.slice(decimals);
-  if (extra.length > 0 && extra[0]! >= "5") atomic += 1n;
+  if (extra.length > 0 && extra[0] >= "5") atomic += 1n;
   return atomic;
 }
 
@@ -54,11 +54,7 @@ export function formatAtomic(atomic: bigint, decimals: number = SOLANA_USDC_DECI
  * `meteredBytes` uses decimal megabytes (1 MB = 1_000_000 bytes), matching the
  * mission meter. One close spends this total; nothing here is a per-MB debit.
  */
-export function usageAtomic(params: {
-  meteredBytes: bigint;
-  pricePerMbUsdc: number;
-  depositAtomic: bigint;
-}): bigint {
+export function usageAtomic(params: { meteredBytes: bigint; pricePerMbUsdc: number; depositAtomic: bigint }): bigint {
   if (params.meteredBytes < 0n || params.depositAtomic < 0n) {
     throw new RangeError("usageAtomic: negative input");
   }

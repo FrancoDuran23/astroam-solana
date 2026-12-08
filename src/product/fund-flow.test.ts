@@ -163,7 +163,13 @@ test("the deposit is read from the escrow: traveler and session key come from th
 });
 
 test("a deposit that is not in the escrow is refused, and the same intent works once it lands", async () => {
-  const created = await service.createMission({ destination: BRASIL, startDate: "2026-10-05", endDate: "2026-10-12", budgetUsdc: 5, dailyLimitUsdc: 5 });
+  const created = await service.createMission({
+    destination: BRASIL,
+    startDate: "2026-10-05",
+    endDate: "2026-10-12",
+    budgetUsdc: 5,
+    dailyLimitUsdc: 5,
+  });
   const intent = await service.createPaymentIntent(created.id);
   await assert.rejects(service.confirmPayment(created.id, intent.intentId, "made-up-hash"), /not in the escrow yet/);
   assert.equal((await service.getMission(created.id)).paymentStatus, "pending");
@@ -175,7 +181,13 @@ test("a deposit that is not in the escrow is refused, and the same intent works 
 });
 
 test("an escrow holding less than the trip costs is refused", async () => {
-  const created = await service.createMission({ destination: BRASIL, startDate: "2026-10-05", endDate: "2026-10-12", budgetUsdc: 5, dailyLimitUsdc: 5 });
+  const created = await service.createMission({
+    destination: BRASIL,
+    startDate: "2026-10-05",
+    endDate: "2026-10-12",
+    budgetUsdc: 5,
+    dailyLimitUsdc: 5,
+  });
   const intent = await service.createPaymentIntent(created.id);
   chain.deposit({ escrowId: intent.solana.escrowId, traveler: TRAVELER, amount: 1_000_000n });
   await assert.rejects(service.confirmPayment(created.id, intent.intentId, "short-deposit"), /this trip needs 5/);
@@ -183,7 +195,10 @@ test("an escrow holding less than the trip costs is refused", async () => {
 
 test("activation funds one tranche, not the whole deposit", async () => {
   const trip = await openTrip();
-  assert.deepEqual(provider.sim(trip.iccid).fundingRequests.map((f) => f.amountCents), [250]);
+  assert.deepEqual(
+    provider.sim(trip.iccid).fundingRequests.map((f) => f.amountCents),
+    [250],
+  );
   assert.equal((await service.getMission(trip.id)).fundedCents, 250);
 });
 
@@ -203,7 +218,10 @@ test("each voucher funds the next part, so the wallet stays one tranche ahead an
   // 3600 MB = 9 USDC covers 600 cents; the deposit pays for 666 in total.
   res = await useAndSign(trip, 2400);
   assert.equal(res.fundedCents, 666);
-  assert.equal(provider.sim(trip.iccid).fundingRequests.reduce((n, f) => n + f.amountCents, 0), 666);
+  assert.equal(
+    provider.sim(trip.iccid).fundingRequests.reduce((n, f) => n + f.amountCents, 0),
+    666,
+  );
 });
 
 test("the meter attests usage on the next pass, and funding stays within what the deposit pays for", async () => {
@@ -256,15 +274,30 @@ test("a voucher is refused when the signer, the amount or the signature is wrong
   await service.processDemoTraffic(trip.id, 400 * MB);
 
   const stranger = newKey();
-  await assert.rejects(service.submitVoucher(trip.id, signVoucher(stranger, trip.escrowId, 1_000_000n)), /not signed by the meter/);
-  await assert.rejects(service.submitVoucher(trip.id, signVoucher(trip.session, trip.escrowId, 1_000_000n)), /not signed by the meter/);
-  await assert.rejects(service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 1_000_001n)), /more than the metered usage/);
-  await assert.rejects(service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 10_000_001n)), /more than the deposit/);
+  await assert.rejects(
+    service.submitVoucher(trip.id, signVoucher(stranger, trip.escrowId, 1_000_000n)),
+    /not signed by the meter/,
+  );
+  await assert.rejects(
+    service.submitVoucher(trip.id, signVoucher(trip.session, trip.escrowId, 1_000_000n)),
+    /not signed by the meter/,
+  );
+  await assert.rejects(
+    service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 1_000_001n)),
+    /more than the metered usage/,
+  );
+  await assert.rejects(
+    service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 10_000_001n)),
+    /more than the deposit/,
+  );
   const tampered = { ...signVoucher(meter, trip.escrowId, 900_000n), cumulativeAtomic: "1000000" };
   await assert.rejects(service.submitVoucher(trip.id, tampered), /does not verify/);
 
   await service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 1_000_000n));
-  await assert.rejects(service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 500_000n)), /higher voucher was already received/);
+  await assert.rejects(
+    service.submitVoucher(trip.id, signVoucher(meter, trip.escrowId, 500_000n)),
+    /higher voucher was already received/,
+  );
   assert.equal((await service.voucherRequest(trip.id)).signedAtomic, "1000000");
 });
 
@@ -445,7 +478,13 @@ test("without an operator key the meter still signs, and the wallet can submit t
     logger: () => {},
   });
   const session = newKey();
-  const created = await plain.createMission({ destination: BRASIL, startDate: "2026-10-05", endDate: "2026-10-12", budgetUsdc: 5, dailyLimitUsdc: 5 });
+  const created = await plain.createMission({
+    destination: BRASIL,
+    startDate: "2026-10-05",
+    endDate: "2026-10-12",
+    budgetUsdc: 5,
+    dailyLimitUsdc: 5,
+  });
   const intent = await plain.createPaymentIntent(created.id);
   assert.equal(intent.solana.sessionKeys, true);
   await plain.confirmPayment(created.id, intent.intentId, "deposit-tx", TRAVELER, session.address);
@@ -459,14 +498,20 @@ test("without an operator key the meter still signs, and the wallet can submit t
   const caps = await plain.getCapabilities();
   assert.equal(caps.escrowAutomation, false);
   assert.equal(caps.escrowMeter, true);
-  await assert.rejects(plain.submitVoucher(created.id, signVoucher(session, intent.solana.escrowId, 625_000n)), /not signed by the meter/);
+  await assert.rejects(
+    plain.submitVoucher(created.id, signVoucher(session, intent.solana.escrowId, 625_000n)),
+    /not signed by the meter/,
+  );
   await assert.rejects(plain.settleMission(created.id), /503: No operator key/);
 });
 
 test("ending a trip does not need the traveler's signature", async () => {
   const trip = await openTrip();
   await useAndSign(trip, 400);
-  await assert.rejects(service.settleMission(trip.id, signVoucher(newKey(), trip.escrowId, 1_000_000n)), /not signed by the meter/);
+  await assert.rejects(
+    service.settleMission(trip.id, signVoucher(newKey(), trip.escrowId, 1_000_000n)),
+    /not signed by the meter/,
+  );
   assert.equal((await service.getMission(trip.id)).status, "active");
   const closed = await service.settleMission(trip.id);
   assert.equal(closed.status, "completed");

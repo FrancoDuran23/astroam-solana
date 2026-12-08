@@ -131,15 +131,21 @@ test("getByUserRef returns the row of the userRef and list() the full snapshot",
   await store.update("A-1", () => seedRow("A-1"));
   await store.update("B-2", () => seedRow("B-2"));
   assert.equal(store.getByUserRef("user_of_A-1")!.iccid, "A-1");
-  assert.equal(store.getByUserRef("no-such") , undefined);
-  assert.deepEqual(store.list().map((r) => r.iccid).sort(), ["A-1", "B-2"]);
+  assert.equal(store.getByUserRef("no-such"), undefined);
+  assert.deepEqual(
+    store
+      .list()
+      .map((r) => r.iccid)
+      .sort(),
+    ["A-1", "B-2"],
+  );
   assert.equal(store.get("no-such"), undefined);
 });
 
 test("a corrupt file (crash halfway through a write) is treated as empty and does not crash the process", () => {
   const dir = tempDir();
   const filePath = path.join(dir, "esim.json");
-  fs.writeFileSync(filePath, "{ \"v\": 1, \"iccid\": trunca");
+  fs.writeFileSync(filePath, '{ "v": 1, "iccid": trunca');
   const store = openEsimStore(filePath);
   assert.equal(store.list().length, 0);
 });

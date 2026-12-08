@@ -1,0 +1,8 @@
+node_modules
+frontend
+programs
+docs
+design-reference
+package-lock.json
+*.md
+target

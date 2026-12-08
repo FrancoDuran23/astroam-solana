@@ -41,19 +41,19 @@ export class NetworkDataMeter {
     isQuotaAvailable: boolean;
   } {
     if (!this.isConnectionActive) {
-      console.warn('⚠️ [METER] Traffic is CUT. No more data can be processed.');
+      console.warn("⚠️ [METER] Traffic is CUT. No more data can be processed.");
       return { cumulativeBytes: this.cumulativeBytes, isQuotaAvailable: false };
     }
 
     this.cumulativeBytes += bytesTransferred;
     console.log(
-      `📊 [METER] Traffic recorded: +${formatMb(bytesTransferred)} (+${bytesTransferred} bytes) | Running total: ${formatMb(this.cumulativeBytes)}`
+      `📊 [METER] Traffic recorded: +${formatMb(bytesTransferred)} (+${bytesTransferred} bytes) | Running total: ${formatMb(this.cumulativeBytes)}`,
     );
 
     // Check whether usage exceeds the paid quota
     if (this.cumulativeBytes > this.paidQuotaBytes + this.config.maxUnpaidQuotaBytes) {
       console.error(
-        `🚨 [CUT-OFF ALERT] Usage (${formatMb(this.cumulativeBytes)}) exceeded the paid quota (${formatMb(this.paidQuotaBytes)}). Cutting traffic...`
+        `🚨 [CUT-OFF ALERT] Usage (${formatMb(this.cumulativeBytes)}) exceeded the paid quota (${formatMb(this.paidQuotaBytes)}). Cutting traffic...`,
       );
       this.isConnectionActive = false;
     }
@@ -72,11 +72,11 @@ export class NetworkDataMeter {
       this.paidQuotaBytes = newPaidCumulativeBytes;
       this.isConnectionActive = true;
       console.log(
-        `✅ [CREDIT] New voucher verified. Paid quota updated to: ${formatMb(this.paidQuotaBytes)}. Connectivity RESTORED.`
+        `✅ [CREDIT] New voucher verified. Paid quota updated to: ${formatMb(this.paidQuotaBytes)}. Connectivity RESTORED.`,
       );
     } else {
       console.warn(
-        `⚠️ [CREDIT REJECTED] The voucher presented (${formatMb(newPaidCumulativeBytes)}) is lower than the cumulative usage (${formatMb(this.cumulativeBytes)}).`
+        `⚠️ [CREDIT REJECTED] The voucher presented (${formatMb(newPaidCumulativeBytes)}) is lower than the cumulative usage (${formatMb(this.cumulativeBytes)}).`,
       );
     }
   }
@@ -93,8 +93,8 @@ export class NetworkDataMeter {
 }
 
 // Quick runnable example when executed directly
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.includes('demo-meter.ts')) {
-  console.log('🚀 === Starting the Traffic Meter test (Module 1) ===\n');
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.includes("demo-meter.ts")) {
+  console.log("🚀 === Starting the Traffic Meter test (Module 1) ===\n");
   const meter = new NetworkDataMeter({ chunkSizeBytes: 500_000, maxUnpaidQuotaBytes: 1_000_000 });
 
   // 1. Simulate traffic within the quota range
@@ -106,10 +106,10 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.includes
 
   // 3. Simulate more traffic
   meter.recordTraffic(700_000);
-  
+
   // 4. Try to go past the paid quota to check the automatic cut-off
   meter.recordTraffic(1_000_000);
   meter.recordTraffic(500_000);
 
-  console.log('\n📌 Final meter state:', meter.getStatus());
+  console.log("\n📌 Final meter state:", meter.getStatus());
 }

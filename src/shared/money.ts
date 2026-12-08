@@ -46,10 +46,7 @@ export function ceilDiv(numerator: bigint, denominator: bigint): bigint {
  * per-request deltas (AC-R4): that is what keeps the total rounding error of
  * a full session bounded to at most 1 raw unit.
  */
-export function computeExpectedAmountRaw(
-  cumulativeBytes: bigint,
-  pricePerMibRaw: bigint,
-): bigint {
+export function computeExpectedAmountRaw(cumulativeBytes: bigint, pricePerMibRaw: bigint): bigint {
   if (pricePerMibRaw <= 0n) {
     throw new RangeError("computeExpectedAmountRaw: pricePerMibRaw must be positive");
   }
@@ -67,9 +64,7 @@ export function computeChargeDeltaRaw(
   pricePerMibRaw: bigint,
 ): bigint {
   if (cumulativeBytesNow < cumulativeBytesPrevious) {
-    throw new RangeError(
-      "computeChargeDeltaRaw: cumulativeBytesNow must not be less than cumulativeBytesPrevious",
-    );
+    throw new RangeError("computeChargeDeltaRaw: cumulativeBytesNow must not be less than cumulativeBytesPrevious");
   }
   const now = computeExpectedAmountRaw(cumulativeBytesNow, pricePerMibRaw);
   const previous = computeExpectedAmountRaw(cumulativeBytesPrevious, pricePerMibRaw);

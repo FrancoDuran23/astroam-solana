@@ -130,8 +130,6 @@ test("runReconciliation never throws on provider error and recomputes from the s
   assert.equal(result.walletMicroUsd, 0n);
   assert.equal(result.driftMicroUsd, -1_400_000n);
 
-  const log = lines.find(
-    (l) => (l as { reason?: string }).reason === "reconciliation_usage_unavailable",
-  );
+  const log = lines.find((l) => (l as { reason?: string }).reason === "reconciliation_usage_unavailable");
   assert.ok(log, "the failure is logged without breaking the chain");
 });

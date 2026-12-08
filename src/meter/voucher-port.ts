@@ -182,10 +182,13 @@ export function createHttpVoucherPort(options: HttpVoucherPortOptions): VoucherP
       }
 
       if (status === 401) {
-        throw new VoucherTransportError(`agent rejected the token (401): check GATEWAY_TOKEN — ${describeErrorBody(body)}`, {
-          retryable: false,
-          httpStatus: status,
-        });
+        throw new VoucherTransportError(
+          `agent rejected the token (401): check GATEWAY_TOKEN — ${describeErrorBody(body)}`,
+          {
+            retryable: false,
+            httpStatus: status,
+          },
+        );
       }
       if (status === 400) {
         throw new VoucherTransportError(`agent rejected the M1 (400): ${describeErrorBody(body)}`, {
@@ -276,9 +279,7 @@ export function withVoucherRetry(port: VoucherPort, options: VoucherRetryOptions
 }
 
 /** Default composition for production: real HTTP + retries. */
-export function createAgentVoucherPort(
-  options: HttpVoucherPortOptions & { retry?: VoucherRetryOptions },
-): VoucherPort {
+export function createAgentVoucherPort(options: HttpVoucherPortOptions & { retry?: VoucherRetryOptions }): VoucherPort {
   return withVoucherRetry(createHttpVoucherPort(options), options.retry);
 }
 
@@ -315,21 +316,25 @@ export function createInMemoryVoucherPort(options: InMemoryVoucherPortOptions): 
   let highest: { amountRaw: bigint; signature: string; signedAt: string } | undefined;
 
   function signed(m1: Message1, channel: string, reused: boolean): Message2 {
+    if (highest === undefined) {
+      throw new Error("in-memory voucher port signed before storing a voucher");
+    }
+    const current = highest;
     return message2SignedSchema.parse({
       version: 1,
       status: "signed",
       sessionId: m1.sessionId,
       channel,
       voucher: {
-        cumulativeAmount: highest!.amountRaw.toString(),
-        signature: highest!.signature,
+        cumulativeAmount: current.amountRaw.toString(),
+        signature: current.signature,
         commitmentPubkey,
         network: m1.network,
       },
       meterReadingId: m1.meterReadingId,
       reused,
-      remaining: clampMin0(deposit() - highest!.amountRaw).toString(),
-      signedAt: highest!.signedAt,
+      remaining: clampMin0(deposit() - current.amountRaw).toString(),
+      signedAt: current.signedAt,
     });
   }
 

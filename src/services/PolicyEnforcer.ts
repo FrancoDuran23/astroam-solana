@@ -51,8 +51,8 @@ export const STUB_CHANNEL_BALANCE_PORT: ChannelBalancePort = {
   async getChannelBalance(_channelId: string): Promise<bigint> {
     throw new Error(
       "getChannelBalance STUB: wire it to the chain's payment rail " +
-      "(PaymentRail.getChannelDepositRaw); the channel's cumulative deposit " +
-      "in raw units is expected.",
+        "(PaymentRail.getChannelDepositRaw); the channel's cumulative deposit " +
+        "in raw units is expected.",
     );
   },
 };
@@ -79,8 +79,7 @@ export type DecideInput = {
 };
 
 export type EnforcementAction =
-  | { kind: "suspend"; remainingRaw: bigint; reason: string }
-  | { kind: "noop"; remainingRaw: bigint };
+  { kind: "suspend"; remainingRaw: bigint; reason: string } | { kind: "noop"; remainingRaw: bigint };
 
 export function decidePolicy(input: DecideInput): EnforcementAction {
   if (input.pricePerMbRaw <= 0n) {
@@ -133,14 +132,12 @@ function readPriceRaw(env: NodeJS.ProcessEnv): bigint {
   if (raw === undefined || raw === "") {
     throw new Error(
       "PRICE_PER_MB_RAW is missing: the price per MB in USDC raw units (1e-7 USDC). " +
-      "Set it in the .env so the enforcer can decide cut-offs.",
+        "Set it in the .env so the enforcer can decide cut-offs.",
     );
   }
   const parsed = parseNonNegativeIntegerRaw(raw);
   if (parsed === undefined) {
-    throw new Error(
-      `PRICE_PER_MB_RAW must be a non-negative integer (raw units), got "${raw}"`,
-    );
+    throw new Error(`PRICE_PER_MB_RAW must be a non-negative integer (raw units), got "${raw}"`);
   }
   return parsed;
 }
@@ -166,15 +163,11 @@ export class PolicyEnforcer {
    * provider reports lifetime charged, so the trip is charged − baseline, R13).
    * Pure decision; never touches the provider beyond the balance port. */
   async decide(session: ConnectivitySession): Promise<EnforcementAction> {
-    const tripChargedMicroUsd = session.chargedMicroUsd > session.chargedBaselineMicroUsd
-      ? session.chargedMicroUsd - session.chargedBaselineMicroUsd
-      : 0n;
-    const eqBytes = equivalentBytes(
-      tripChargedMicroUsd,
-      this.markupBps,
-      this.usdcUsdRateBps,
-      this.pricePerMbRaw,
-    );
+    const tripChargedMicroUsd =
+      session.chargedMicroUsd > session.chargedBaselineMicroUsd
+        ? session.chargedMicroUsd - session.chargedBaselineMicroUsd
+        : 0n;
+    const eqBytes = equivalentBytes(tripChargedMicroUsd, this.markupBps, this.usdcUsdRateBps, this.pricePerMbRaw);
     const balanceRaw = await this.channelBalancePort.getChannelBalance(session.channelId);
     const costRaw = computeCostRaw(eqBytes, this.pricePerMbRaw);
     return decidePolicy({ balanceRaw, costRaw, pricePerMbRaw: this.pricePerMbRaw });

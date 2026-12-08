@@ -46,7 +46,7 @@ function parseLine(line: string): WebhookEventRecord | undefined {
     return undefined;
   }
   const result = recordSchema.safeParse(candidate);
-  return result.success ? (result.data as WebhookEventRecord) : undefined;
+  return result.success ? result.data : undefined;
 }
 
 export class WebhookEventLog {
@@ -141,9 +141,7 @@ export class WebhookEventLog {
   markProcessed(id: string): void {
     const current = this.recordsById.get(id);
     if (current !== undefined && current.processedAt !== null) return;
-    const updated = current === undefined
-      ? undefined
-      : { ...current, processedAt: new Date().toISOString() };
+    const updated = current === undefined ? undefined : { ...current, processedAt: new Date().toISOString() };
     if (updated !== undefined) {
       this.recordsById.set(id, updated);
     }

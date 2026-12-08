@@ -253,7 +253,11 @@ export class SessionCloser {
       usage = await this.provider.getUsage(iccid);
     } catch (error) {
       this.logger({ level: "warn", reason: "final_usage_failed", iccid, detail: messageOf(error) });
-      return { step: "ultimo_vale_firmado", voucherKind: "unavailable", detail: `final reading failed: ${messageOf(error)}` };
+      return {
+        step: "ultimo_vale_firmado",
+        voucherKind: "unavailable",
+        detail: `final reading failed: ${messageOf(error)}`,
+      };
     }
 
     const chargedSession = usage.chargedMicroUsd - row.chargedBaselineMicroUsd;
@@ -282,7 +286,11 @@ export class SessionCloser {
       voucher = result.voucher;
     } catch (error) {
       this.logger({ level: "warn", reason: "final_voucher_failed", iccid, detail: messageOf(error) });
-      return { step: "ultimo_vale_firmado", voucherKind: "unavailable", detail: `final voucher failed: ${messageOf(error)}` };
+      return {
+        step: "ultimo_vale_firmado",
+        voucherKind: "unavailable",
+        detail: `final voucher failed: ${messageOf(error)}`,
+      };
     }
 
     this.logger({
@@ -325,7 +333,7 @@ export class SessionCloser {
     const row = this.esimStore.get(iccid);
     if (row === undefined) return { step: null, skipped: "no_row" };
     const defundReturned = row.defund?.returnedMicroUsd ?? null;
-    const fundedThisTrip = BigInt(row.fundedMicroUsd);
+    const fundedThisTrip = row.fundedMicroUsd;
     await this.esimStore.update(iccid, (r) => ({
       ...(r ?? row),
       status: "idle",

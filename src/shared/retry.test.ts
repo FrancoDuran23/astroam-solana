@@ -214,5 +214,11 @@ test("withTimeout rejects with TimeoutError, carrying the label, when fn never s
 
 test("withTimeout propagates fn's own rejection unchanged when it fails before the timeout", async () => {
   const boom = new Error("boom");
-  await assert.rejects(() => withTimeout(async () => { throw boom; }, 50), boom);
+  await assert.rejects(
+    () =>
+      withTimeout(async () => {
+        throw boom;
+      }, 50),
+    boom,
+  );
 });

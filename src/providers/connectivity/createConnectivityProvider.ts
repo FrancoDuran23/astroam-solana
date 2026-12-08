@@ -44,16 +44,14 @@ export function createConnectivityProvider(env: ConnectivityEnv): ConnectivityBu
   if (env.CITRUS_API_KEY === undefined || env.CITRUS_API_KEY === "") {
     throw new Error(
       "CITRUS_API_KEY is missing: create it in the Citrus dashboard (prefix rsk_) and add it to the .env " +
-      "before using CONNECTIVITY_PROVIDER=citrus.",
+        "before using CONNECTIVITY_PROVIDER=citrus.",
     );
   }
 
   const client = new CitrusClient({
     apiKey: env.CITRUS_API_KEY,
     baseUrl: env.CITRUS_BASE_URL,
-    ...(env.CITRUS_REQUEST_TIMEOUT_MS !== undefined
-      ? { requestTimeoutMs: env.CITRUS_REQUEST_TIMEOUT_MS }
-      : {}),
+    ...(env.CITRUS_REQUEST_TIMEOUT_MS !== undefined ? { requestTimeoutMs: env.CITRUS_REQUEST_TIMEOUT_MS } : {}),
   });
   return {
     kind: "citrus",

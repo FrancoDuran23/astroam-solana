@@ -30,7 +30,9 @@ type FundHarness = {
   iccid: string;
 };
 
-async function buildHarness(over: { row?: Partial<EsimRecordRow>; topUpError?: unknown; walletCents?: number } = {}): Promise<FundHarness> {
+async function buildHarness(
+  over: { row?: Partial<EsimRecordRow>; topUpError?: unknown; walletCents?: number } = {},
+): Promise<FundHarness> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "funding-service-"));
   const store = openEsimStore(path.join(dir, "esim.json"));
   const provider = new FakeProvider();
@@ -78,13 +80,25 @@ async function buildHarness(over: { row?: Partial<EsimRecordRow>; topUpError?: u
 
 test("no row → no_row; with closing/defund/terminated → the provider is not touched", async () => {
   const h = await buildHarness();
-  assert.deepEqual(await h.service.ensureFunded({ iccid: "no-row", userRef: "x", channelId: CHANNEL }), { funded: false, reason: "no_row" });
+  assert.deepEqual(await h.service.ensureFunded({ iccid: "no-row", userRef: "x", channelId: CHANNEL }), {
+    funded: false,
+    reason: "no_row",
+  });
 
-  await h.store.update(h.iccid, (r) => ({ ...r!, closing: { step: "defund_solicitado", startedAt: new Date().toISOString() } }));
-  assert.deepEqual(await h.service.ensureFunded({ iccid: h.iccid, userRef: "user-1", channelId: CHANNEL }), { funded: false, reason: "closing" });
+  await h.store.update(h.iccid, (r) => ({
+    ...r!,
+    closing: { step: "defund_solicitado", startedAt: new Date().toISOString() },
+  }));
+  assert.deepEqual(await h.service.ensureFunded({ iccid: h.iccid, userRef: "user-1", channelId: CHANNEL }), {
+    funded: false,
+    reason: "closing",
+  });
 
   await h.store.update(h.iccid, (r) => ({ ...r!, closing: null, defundPending: true }));
-  assert.deepEqual(await h.service.ensureFunded({ iccid: h.iccid, userRef: "user-1", channelId: CHANNEL }), { funded: false, reason: "defund_pending" });
+  assert.deepEqual(await h.service.ensureFunded({ iccid: h.iccid, userRef: "user-1", channelId: CHANNEL }), {
+    funded: false,
+    reason: "defund_pending",
+  });
   assert.equal(h.provider.list()[0]!.fundingRequests.length, 0);
 });
 
@@ -103,7 +117,10 @@ test("funds the gap to the ceiling (full gap, I2) and confirms it", async () => 
   assert.equal(row.pendingFund, null);
   assert.equal(row.fundedMicroUsd, BigInt(MAX_CENTS) * MICRO_USD_PER_CENT);
   assert.equal(h.provider.sim(h.iccid).fundingRequests.length, 1);
-  assert.equal(h.stamped.some((l) => l.reason === "wallet_funded" && l.source === "confirmed"), true);
+  assert.equal(
+    h.stamped.some((l) => l.reason === "wallet_funded" && l.source === "confirmed"),
+    true,
+  );
 });
 
 test("R5 reconciliation: a pendingFund that LANDED is credited without funding again", async () => {
@@ -120,7 +137,10 @@ test("R5 reconciliation: a pendingFund that LANDED is credited without funding a
   assert.equal(row.pendingFund, null);
   assert.equal(row.fundedMicroUsd, BigInt(MAX_CENTS) * MICRO_USD_PER_CENT);
   assert.equal(h.provider.sim(h.iccid).fundingRequests.length, 1); // the topUp that had already happened
-  assert.equal(h.stamped.some((l) => l.reason === "wallet_funded" && l.source === "reconciled"), true);
+  assert.equal(
+    h.stamped.some((l) => l.reason === "wallet_funded" && l.source === "reconciled"),
+    true,
+  );
 });
 
 test("R5 reconciliation: a pendingFund that did NOT land is discarded and funded fresh", async () => {
@@ -132,7 +152,10 @@ test("R5 reconciliation: a pendingFund that did NOT land is discarded and funded
   const row = h.store.get(h.iccid)!;
   assert.equal(row.pendingFund, null);
   assert.equal(row.fundedMicroUsd, BigInt(MAX_CENTS) * MICRO_USD_PER_CENT);
-  assert.equal(h.stamped.some((l) => l.reason === "fund_intent_dropped"), true);
+  assert.equal(
+    h.stamped.some((l) => l.reason === "fund_intent_dropped"),
+    true,
+  );
   assert.equal(h.provider.sim(h.iccid).fundingRequests.length, 1); // the fresh attempt
 });
 

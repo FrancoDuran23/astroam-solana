@@ -20,19 +20,9 @@ import path from "node:path";
 import { createChannelMutex, type ChannelMutex } from "../shared/mutex.ts";
 import { sanitizeNetworkForFilename } from "../shared/network.ts";
 
-export type EsimClosingStep =
-  | "defund_solicitado"
-  | "defund_liquidado"
-  | "ultimo_vale_firmado"
-  | "canal_cerrado";
+export type EsimClosingStep = "defund_solicitado" | "defund_liquidado" | "ultimo_vale_firmado" | "canal_cerrado";
 
-export type EsimRecordStatus =
-  | "provisioned"
-  | "active"
-  | "cut"
-  | "defund_pending"
-  | "idle"
-  | "terminated";
+export type EsimRecordStatus = "provisioned" | "active" | "cut" | "defund_pending" | "idle" | "terminated";
 
 export type EsimPendingFund = {
   /** Integer cents (USD) requested — the funding amount is never pooled. */
@@ -92,7 +82,12 @@ type EsimRecordStorage = Omit<EsimRecordRow, "fundedMicroUsd" | "chargedBaseline
   v: 1;
 };
 
-const BIGINT_KEYS = ["fundedMicroUsd", "chargedBaselineMicroUsd", "returnedMicroUsd", "estimatedReturnMicroUsd"] as const;
+const BIGINT_KEYS = [
+  "fundedMicroUsd",
+  "chargedBaselineMicroUsd",
+  "returnedMicroUsd",
+  "estimatedReturnMicroUsd",
+] as const;
 
 export function esimRecordPath(dataDir: string, network: string): string {
   return path.join(dataDir, `esim-${sanitizeNetworkForFilename(network)}.json`);
@@ -122,7 +117,7 @@ function toStorage(row: EsimRecordRow): EsimRecordStorage {
 
 /** Rebuilds a row from parsed JSON, reviving bigint fields. Returns
  * `undefined` when the record does not belong to this store's shape. */
-function parseRow(value: unknown, filePath: string): EsimRecordRow | undefined {
+function parseRow(value: unknown, _filePath: string): EsimRecordRow | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const record = value as Record<string, unknown>;
   if (record.v !== 1 || typeof record.iccid !== "string" || typeof record.channelId !== "string") {

@@ -9,6 +9,9 @@
     "server": "node --experimental-strip-types src/server/main.ts",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
     "solana:test": "cargo test --manifest-path programs/astroam-escrow/Cargo.toml -- --test-threads=1",
     "solana:deploy": "node --experimental-strip-types scripts/deploy-solana-escrow.ts",
     "solana:upgrade": "node --experimental-strip-types scripts/deploy-solana-escrow.ts --upgrade",
@@ -25,8 +28,13 @@
     "zod": "4.6.5"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/express": "5.0.6",
     "@types/node": "22.20.2",
-    "typescript": "5.9.3"
+    "eslint": "10.16.0",
+    "knip": "6.53.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
   }
 }
