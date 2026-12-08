@@ -90,11 +90,12 @@ if (escrowChain !== undefined) {
   const sweepMinUsdc = Number(env.TREASURY_SWEEP_MIN_USDC);
   const treasury = isSolanaAddress(treasuryAddress)
     ? {
-        address: treasuryAddress!,
+        address: treasuryAddress,
         minAtomic: BigInt(Math.round((Number.isFinite(sweepMinUsdc) && sweepMinUsdc > 0 ? sweepMinUsdc : 5) * 1e6)),
       }
     : undefined;
-  const intervalMs = Number(env.FUND_FLOW_INTERVAL_MS) > 0 ? Number(env.FUND_FLOW_INTERVAL_MS) : FUND_FLOW_INTERVAL_MS_DEFAULT;
+  const intervalMs =
+    Number(env.FUND_FLOW_INTERVAL_MS) > 0 ? Number(env.FUND_FLOW_INTERVAL_MS) : FUND_FLOW_INTERVAL_MS_DEFAULT;
   startFundFlowLoop({ service: productService, chain: escrowChain, treasury, logger: log }, intervalMs);
   log({
     level: "info",

@@ -19,17 +19,9 @@
 // must confirm against the real API — see Error/Detail §12 of the spec.
 
 import axios from "axios";
-import {
-  RETRY_MAX_ATTEMPTS,
-  withRetry,
-  TimeoutError,
-  type RetryOptions,
-} from "../../shared/retry.ts";
+import { RETRY_MAX_ATTEMPTS, withRetry, TimeoutError, type RetryOptions } from "../../shared/retry.ts";
 import { TokenBucket, type TokenBucketOptions } from "../../shared/token-bucket.ts";
-import {
-  citrusErrorFromBody,
-  CitrusApiError,
-} from "../../shared/citrus-errors.ts";
+import { citrusErrorFromBody, CitrusApiError } from "../../shared/citrus-errors.ts";
 
 export const CITRUS_API_BASE = "https://citrusmobile.com/api/v2/reseller";
 export const CITRUS_REQUEST_TIMEOUT_MS_DEFAULT = 10_000;
@@ -113,11 +105,10 @@ export class CitrusClient {
    * provider keeps for idempotent reuse. */
   async provision(params: { endUserReference: string; label?: string }): Promise<CitrusEsim> {
     const response = await this.request(
-      async (signal) =>
-        this.http.post<Record<string, unknown>>(this.join("/esim/provision"), params, { signal }),
+      async (signal) => this.http.post<Record<string, unknown>>(this.join("/esim/provision"), params, { signal }),
       { maxAttempts: 1 }, // provisioning is chargeable ($1.75) — never retried
     );
-    return this.parseEsim(response.data as Record<string, unknown>);
+    return this.parseEsim(response.data);
   }
 
   /** Reads the eSIM detail: wallet + lifetime charged + status. */
@@ -125,7 +116,7 @@ export class CitrusClient {
     const response = await this.request((signal) =>
       this.http.get<Record<string, unknown>>(this.join(`/esim/${iccid}`), { signal }),
     );
-    return this.parseEsim(response.data as Record<string, unknown>);
+    return this.parseEsim(response.data);
   }
 
   /** Funds the wallet. DELIBERATELY not retried (R5): on timeout/crash the
@@ -216,14 +207,15 @@ export class CitrusClient {
     if (error instanceof CitrusApiError) return error;
     if (axios.isAxiosError(error)) {
       if (error.response !== undefined) {
-        const { status, data, headers } = error.response;
-        const retryAfter = parseRetryAfterSeconds(headers?.["retry-after"]);
+        const status = error.response.status;
+        const data: unknown = error.response.data as unknown;
+        const retryAfter = parseRetryAfterSeconds(error.response.headers?.["retry-after"]);
         return citrusErrorFromBody(status, data, retryAfter);
       }
       // Network-level failure (DNS, connection refused, timeout aborted).
       return error.code === "ERR_CANCELED" || error.code === "ECONNABORTED"
-        ? new CitrusApiError(0, "REQUEST_TIMEOUT", `${error.message}`, { retryable: true })
-        : new CitrusApiError(0, "TRANSPORT_ERROR", `${error.message}`, { retryable: true });
+        ? new CitrusApiError(0, "REQUEST_TIMEOUT", error.message, { retryable: true })
+        : new CitrusApiError(0, "TRANSPORT_ERROR", error.message, { retryable: true });
     }
     if (error instanceof TimeoutError) {
       return new CitrusApiError(0, "REQUEST_TIMEOUT", error.message, { retryable: true });

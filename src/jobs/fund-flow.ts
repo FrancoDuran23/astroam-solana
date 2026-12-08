@@ -37,7 +37,11 @@ export async function runFundFlowOnce(deps: FundFlowJobDeps): Promise<FundFlowTi
   try {
     ids = await deps.service.openMissionIds();
   } catch (error) {
-    logger({ level: "error", msg: "fund flow could not list trips", detail: error instanceof Error ? error.message : String(error) });
+    logger({
+      level: "error",
+      msg: "fund flow could not list trips",
+      detail: error instanceof Error ? error.message : String(error),
+    });
   }
   for (const id of ids) {
     tick.advanced.push(await deps.service.advance(id, deps.now?.()));
@@ -48,7 +52,13 @@ export async function runFundFlowOnce(deps: FundFlowJobDeps): Promise<FundFlowTi
       const swept = await deps.chain.sweep({ to: deps.treasury.address, minAtomic: deps.treasury.minAtomic });
       if (swept) {
         tick.sweepTxHash = swept.txHash;
-        logger({ level: "info", msg: "treasury sweep", txHash: swept.txHash, amountAtomic: swept.amountAtomic.toString(), to: deps.treasury.address });
+        logger({
+          level: "info",
+          msg: "treasury sweep",
+          txHash: swept.txHash,
+          amountAtomic: swept.amountAtomic.toString(),
+          to: deps.treasury.address,
+        });
       }
     } catch (error) {
       tick.sweepError = error instanceof Error ? error.message : String(error);
@@ -59,7 +69,10 @@ export async function runFundFlowOnce(deps: FundFlowJobDeps): Promise<FundFlowTi
 }
 
 /** Starts the job; returns a stop function. */
-export function startFundFlowLoop(deps: FundFlowJobDeps, intervalMs: number = FUND_FLOW_INTERVAL_MS_DEFAULT): () => void {
+export function startFundFlowLoop(
+  deps: FundFlowJobDeps,
+  intervalMs: number = FUND_FLOW_INTERVAL_MS_DEFAULT,
+): () => void {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tick = async () => {

@@ -72,7 +72,11 @@ test("createHttpVoucherPort: sends POST with X-Gateway-Token and the M1 as JSON"
     captured = { url: String(input), init };
     return jsonResponse(503, unsigned("upstream_unavailable"));
   };
-  const port = createHttpVoucherPort({ url: "http://agent.test/vouchers", gatewayToken: GATEWAY_TOKEN, fetch: fakeFetch });
+  const port = createHttpVoucherPort({
+    url: "http://agent.test/vouchers",
+    gatewayToken: GATEWAY_TOKEN,
+    fetch: fakeFetch,
+  });
   const reading = m1(2_000_000);
   const result = await port.requestVoucher(reading);
 
@@ -93,11 +97,21 @@ test("createHttpVoucherPort: sends POST with X-Gateway-Token and the M1 as JSON"
 
 test("createHttpVoucherPort: maps non-M2 responses to VoucherTransportError with the right retryable", async () => {
   const cases: Array<{ name: string; response: () => Response; retryable: boolean; status?: number }> = [
-    { name: "400 schema", response: () => jsonResponse(400, { error: "invalid message1 body" }), retryable: false, status: 400 },
+    {
+      name: "400 schema",
+      response: () => jsonResponse(400, { error: "invalid message1 body" }),
+      retryable: false,
+      status: 400,
+    },
     { name: "401 token", response: () => jsonResponse(401, { error: "missing" }), retryable: false, status: 401 },
     { name: "404", response: () => jsonResponse(404, { error: "not found" }), retryable: false, status: 404 },
     { name: "200 without M2", response: () => jsonResponse(200, { ok: true }), retryable: false, status: 200 },
-    { name: "503 without M2 (proxy)", response: () => new Response("Service Unavailable", { status: 503 }), retryable: true, status: 503 },
+    {
+      name: "503 without M2 (proxy)",
+      response: () => new Response("Service Unavailable", { status: 503 }),
+      retryable: true,
+      status: 503,
+    },
     { name: "502 gateway", response: () => new Response("Bad Gateway", { status: 502 }), retryable: true, status: 502 },
   ];
   for (const c of cases) {
@@ -125,7 +139,7 @@ test("createHttpVoucherPort: network error → retryable VoucherTransportError",
   });
   await assert.rejects(
     () => port.requestVoucher(m1(1_000_000)),
-    (error: unknown) => error instanceof VoucherTransportError && error.retryable === true,
+    (error: unknown) => error instanceof VoucherTransportError && error.retryable,
   );
 });
 
@@ -141,7 +155,7 @@ test("createHttpVoucherPort: an invalid M1 fails before reaching the network (no
   });
   await assert.rejects(
     () => port.requestVoucher(m1(1_000_000, { channel: "C_CANAL_INVALIDO" })),
-    (error: unknown) => error instanceof VoucherTransportError && error.retryable === false,
+    (error: unknown) => error instanceof VoucherTransportError && !error.retryable,
   );
   assert.equal(fetchCalls, 0);
 });

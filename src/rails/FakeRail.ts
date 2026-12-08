@@ -8,13 +8,7 @@ import { createHash } from "node:crypto";
 import { createInMemoryVoucherPort, type VoucherPort } from "../meter/voucher-port.ts";
 import { fakeQrDataUri } from "../shared/fake-qr.ts";
 import type { Network } from "../shared/network.ts";
-import type {
-  CloseOutcome,
-  DepositConfirmation,
-  DepositIntent,
-  DepositPurpose,
-  PaymentRail,
-} from "./PaymentRail.ts";
+import type { CloseOutcome, DepositConfirmation, DepositIntent, DepositPurpose, PaymentRail } from "./PaymentRail.ts";
 
 type FakeChannel = {
   depositRaw: bigint;
@@ -37,7 +31,10 @@ export function usdcToRaw(usdc: number): bigint {
 }
 
 function hex(seed: string, bytes: number): string {
-  return createHash("sha256").update(seed).digest("hex").slice(0, bytes * 2);
+  return createHash("sha256")
+    .update(seed)
+    .digest("hex")
+    .slice(0, bytes * 2);
 }
 
 export class FakeRail implements PaymentRail {
@@ -93,9 +90,12 @@ export class FakeRail implements PaymentRail {
 
     const amountRaw = usdcToRaw(intent.amountUsdc);
     if (intent.purpose === "topup") {
-      const channel = this.channels.get(intent.channelId!)!;
+      const channelId = intent.channelId;
+      if (channelId === undefined) throw new Error("topup intent has no channel");
+      const channel = this.channels.get(channelId);
+      if (channel === undefined) throw new Error(`missing channel ${channelId}`);
       channel.depositRaw += amountRaw;
-      return { valid: true, txHash: input.txHash, channelId: intent.channelId!, depositRaw: channel.depositRaw };
+      return { valid: true, txHash: input.txHash, channelId, depositRaw: channel.depositRaw };
     }
 
     // A demo channel id shaped like an EVM contract address.
@@ -106,7 +106,10 @@ export class FakeRail implements PaymentRail {
       closed: false,
       voucherPort: undefined as unknown as VoucherPort,
     };
-    const inner = createInMemoryVoucherPort({ depositRaw: () => channel.depositRaw, seed: `astroam-demo:${channelId}` });
+    const inner = createInMemoryVoucherPort({
+      depositRaw: () => channel.depositRaw,
+      seed: `astroam-demo:${channelId}`,
+    });
     channel.voucherPort = {
       async requestVoucher(m1) {
         const m2 = await inner.requestVoucher(m1);

@@ -2,7 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { encodeBase58 } from "./base58.ts";
-import { ESCROW_LEN, checkpointData, claimData, closeData, decodeEscrow, depositData, verifyVoucher } from "./escrow.ts";
+import {
+  ESCROW_LEN,
+  checkpointData,
+  claimData,
+  closeData,
+  decodeEscrow,
+  depositData,
+  verifyVoucher,
+} from "./escrow.ts";
 import { closeVoucherMessage } from "./voucher.ts";
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -69,7 +77,11 @@ test("a voucher verifies only for its own signer, escrow, program and amount", (
   const program = key(0x11);
   const escrow = key(0x22);
   const message = closeVoucherMessage(new Uint8Array(32).fill(0x11), new Uint8Array(32).fill(0x22), 625_000n);
-  const voucher = { cumulativeAtomic: "625000", signature: sign(null, message, session.privateKey).toString("base64"), signer };
+  const voucher = {
+    cumulativeAtomic: "625000",
+    signature: sign(null, message, session.privateKey).toString("base64"),
+    signer,
+  };
 
   assert.equal(verifyVoucher(program, escrow, voucher), true);
   assert.equal(verifyVoucher(program, escrow, { ...voucher, cumulativeAtomic: "625001" }), false);

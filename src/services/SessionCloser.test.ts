@@ -38,18 +38,17 @@ type Harness = {
   now: () => Date;
 };
 
-async function buildHarness(over: {
-  closeOutcome?: CloseOutcome;
-  stableWindowMs?: number;
-  row?: Partial<EsimRecordRow>;
-  attestUsage?: (input: { iccid: string; equivalentBytes: bigint }) => Promise<void>;
-} = {}): Promise<Harness> {
+async function buildHarness(
+  over: {
+    closeOutcome?: CloseOutcome;
+    stableWindowMs?: number;
+    row?: Partial<EsimRecordRow>;
+    attestUsage?: (input: { iccid: string; equivalentBytes: bigint }) => Promise<void>;
+  } = {},
+): Promise<Harness> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "session-closer-"));
-  let clock = 1_700_000_000_000;
+  const clock = 1_700_000_000_000;
   const now = () => new Date(clock);
-  const advance = (ms: number) => {
-    clock += ms;
-  };
 
   const store = openEsimStore(path.join(dir, "esim.json"));
   const provider = new FakeProvider(now);
@@ -91,8 +90,12 @@ async function buildHarness(over: {
   });
 
   let calls = 0;
-  let currentOutcome: CloseOutcome =
-    over.closeOutcome ?? { kind: "closed", txHash: "0xtx", settledRaw: 20_000n, refundedRaw: 1_000n };
+  let currentOutcome: CloseOutcome = over.closeOutcome ?? {
+    kind: "closed",
+    txHash: "0xtx",
+    settledRaw: 20_000n,
+    refundedRaw: 1_000n,
+  };
   const closer = new SessionCloser({
     provider,
     esimStore: store,
@@ -285,10 +288,7 @@ test("the final voucher attests the usage on the escrow before closing the chann
   assert.equal(calls.length, 1);
   assert.equal(calls[0]!.iccid, h.iccid);
   const charged = 2_600_000n - 1_000_000n;
-  assert.equal(
-    calls[0]!.equivalentBytes,
-    equivalentBytes(charged, MARKUP_BPS, USDC_USD_RATE_BPS, PRICE_PER_MB_RAW),
-  );
+  assert.equal(calls[0]!.equivalentBytes, equivalentBytes(charged, MARKUP_BPS, USDC_USD_RATE_BPS, PRICE_PER_MB_RAW));
 });
 
 test("if the escrow checkpoint fails, the close does not advance and is retried", async () => {

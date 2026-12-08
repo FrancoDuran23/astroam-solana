@@ -73,13 +73,9 @@ export async function runReconciliation(
   }
 
   const baselineMicroUsd = session.chargedBaselineMicroUsd;
-  const tripChargedMicroUsd = chargedMicroUsd > baselineMicroUsd
-    ? chargedMicroUsd - baselineMicroUsd
-    : 0n;
+  const tripChargedMicroUsd = chargedMicroUsd > baselineMicroUsd ? chargedMicroUsd - baselineMicroUsd : 0n;
   const fundedMicroUsd = session.fundedMicroUsd;
-  const expectedWalletMicroUsd = fundedMicroUsd > tripChargedMicroUsd
-    ? fundedMicroUsd - tripChargedMicroUsd
-    : 0n;
+  const expectedWalletMicroUsd = fundedMicroUsd > tripChargedMicroUsd ? fundedMicroUsd - tripChargedMicroUsd : 0n;
   const driftMicroUsd = walletMicroUsd - expectedWalletMicroUsd;
 
   log({
@@ -95,8 +91,7 @@ export async function runReconciliation(
     walletMicroUsd: walletMicroUsd.toString(),
     expectedWalletMicroUsd: expectedWalletMicroUsd.toString(),
     driftMicroUsd: driftMicroUsd.toString(),
-    note:
-      "Trip charged vs wallet funded, and model-vs-provider drift; it is logged, never billed.",
+    note: "Trip charged vs wallet funded, and model-vs-provider drift; it is logged, never billed.",
   });
 
   return {

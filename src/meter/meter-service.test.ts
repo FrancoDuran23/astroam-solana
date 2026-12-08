@@ -2,10 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { IntegratedMeterService } from "./meter-service.ts";
 import type { ConnectivityProvider, SimUsage } from "../providers/connectivity/ConnectivityProvider.ts";
-import {
-  createConnectivitySession,
-  type ConnectivitySession,
-} from "../models/ConnectivitySession.ts";
+import { createConnectivitySession, type ConnectivitySession } from "../models/ConnectivitySession.ts";
 import { buildUnsigned, type Message1, type Message2 } from "../shared/messages.ts";
 import {
   VoucherTransportError,
@@ -150,11 +147,7 @@ function recordingProvider(): ConnectivityProvider & { calls: ProviderCalls } {
   };
 }
 
-function makeService(opts: {
-  balanceRaw: bigint;
-  voucherPort: VoucherPort;
-  provider?: ConnectivityProvider;
-}) {
+function makeService(opts: { balanceRaw: bigint; voucherPort: VoucherPort; provider?: ConnectivityProvider }) {
   const provider = opts.provider ?? recordingProvider();
   const session = createConnectivitySession({
     id: "sess_v",
@@ -424,7 +417,11 @@ test("IntegratedMeterService: rejects misaligned prices between the policy (MB) 
       new IntegratedMeterService({
         session,
         provider,
-        balancePort: { async getChannelBalance() { return 10_000_000n; } },
+        balancePort: {
+          async getChannelBalance() {
+            return 10_000_000n;
+          },
+        },
         pricePerMbRaw: 1_000_000n,
         ...voucherOptions(10_000_000n),
         voucherPricePerMibRaw: 1_000_000n,

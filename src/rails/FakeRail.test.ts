@@ -5,7 +5,12 @@ import { buildMessage1 } from "../meter/voucher-port.ts";
 
 async function openChannel(rail: FakeRail, amountUsdc = 5) {
   const intent = await rail.createDepositIntent({ missionId: "mis_1", amountUsdc, purpose: "mission" });
-  const confirmed = await rail.confirmDeposit({ missionId: "mis_1", intentId: intent.intentId, txHash: "0xabc", purpose: "mission" });
+  const confirmed = await rail.confirmDeposit({
+    missionId: "mis_1",
+    intentId: intent.intentId,
+    txHash: "0xabc",
+    purpose: "mission",
+  });
   assert.equal(confirmed.valid, true);
   return { intent, channelId: (confirmed as { channelId: string }).channelId };
 }
@@ -32,10 +37,20 @@ test("a confirmed deposit opens a channel holding that deposit", async () => {
 
 test("a deposit is rejected for an unknown intent or an empty tx hash", async () => {
   const rail = new FakeRail();
-  const unknown = await rail.confirmDeposit({ missionId: "mis_1", intentId: "nope", txHash: "0xabc", purpose: "mission" });
+  const unknown = await rail.confirmDeposit({
+    missionId: "mis_1",
+    intentId: "nope",
+    txHash: "0xabc",
+    purpose: "mission",
+  });
   assert.deepEqual(unknown, { valid: false, reason: "unknown_intent" });
   const intent = await rail.createDepositIntent({ missionId: "mis_1", amountUsdc: 1, purpose: "mission" });
-  const empty = await rail.confirmDeposit({ missionId: "mis_1", intentId: intent.intentId, txHash: " ", purpose: "mission" });
+  const empty = await rail.confirmDeposit({
+    missionId: "mis_1",
+    intentId: intent.intentId,
+    txHash: " ",
+    purpose: "mission",
+  });
   assert.deepEqual(empty, { valid: false, reason: "missing_tx_hash" });
 });
 
@@ -43,7 +58,13 @@ test("a top-up adds to the same channel", async () => {
   const rail = new FakeRail();
   const { channelId } = await openChannel(rail, 5);
   const top = await rail.createDepositIntent({ missionId: "mis_1", amountUsdc: 2, purpose: "topup", channelId });
-  const res = await rail.confirmDeposit({ missionId: "mis_1", intentId: top.intentId, txHash: "0xdef", purpose: "topup", channelId });
+  const res = await rail.confirmDeposit({
+    missionId: "mis_1",
+    intentId: top.intentId,
+    txHash: "0xdef",
+    purpose: "topup",
+    channelId,
+  });
   assert.equal(res.valid && res.depositRaw, usdcToRaw(7));
 });
 

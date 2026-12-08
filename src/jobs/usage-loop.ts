@@ -94,13 +94,31 @@ export class UsageLoop {
     const row = this.esimStore.get(iccid);
     if (row === undefined) {
       this.logger({ level: "warn", reason: "usage_no_row", iccid });
-      return { skipped: "no_row", chargedMicroUsd: 0n, equivalentBytes: 0n, voucherCumulativeAmountRaw: 0n, suspendedByUnpaid: false };
+      return {
+        skipped: "no_row",
+        chargedMicroUsd: 0n,
+        equivalentBytes: 0n,
+        voucherCumulativeAmountRaw: 0n,
+        suspendedByUnpaid: false,
+      };
     }
     if (row.closing !== null) {
-      return { skipped: "closing", chargedMicroUsd: 0n, equivalentBytes: 0n, voucherCumulativeAmountRaw: 0n, suspendedByUnpaid: false };
+      return {
+        skipped: "closing",
+        chargedMicroUsd: 0n,
+        equivalentBytes: 0n,
+        voucherCumulativeAmountRaw: 0n,
+        suspendedByUnpaid: false,
+      };
     }
     if (row.defundPending) {
-      return { skipped: "defund_pending", chargedMicroUsd: 0n, equivalentBytes: 0n, voucherCumulativeAmountRaw: 0n, suspendedByUnpaid: false };
+      return {
+        skipped: "defund_pending",
+        chargedMicroUsd: 0n,
+        equivalentBytes: 0n,
+        voucherCumulativeAmountRaw: 0n,
+        suspendedByUnpaid: false,
+      };
     }
 
     try {
@@ -163,7 +181,13 @@ export class UsageLoop {
         iccid,
         detail: error instanceof Error ? error.message : String(error),
       });
-      return { skipped: null, chargedMicroUsd: 0n, equivalentBytes: 0n, voucherCumulativeAmountRaw: 0n, suspendedByUnpaid: this.suspendedByUnpaid.get(iccid) ?? false };
+      return {
+        skipped: null,
+        chargedMicroUsd: 0n,
+        equivalentBytes: 0n,
+        voucherCumulativeAmountRaw: 0n,
+        suspendedByUnpaid: this.suspendedByUnpaid.get(iccid) ?? false,
+      };
     }
   }
 

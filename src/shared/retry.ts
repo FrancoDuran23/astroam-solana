@@ -146,10 +146,7 @@ export async function withTimeout<T>(fn: () => Promise<T>, timeoutMs: number, la
  * be retried (design 4.5). `sleep` is injectable so tests never wait on a
  * real timer.
  */
-export async function withRetry<T>(
-  fn: (attempt: number) => Promise<T>,
-  options: RetryOptions = {},
-): Promise<T> {
+export async function withRetry<T>(fn: (attempt: number) => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const maxAttempts = options.maxAttempts ?? RETRY_MAX_ATTEMPTS;
   if (maxAttempts < 1) {
     throw new RangeError("withRetry: maxAttempts must be at least 1");

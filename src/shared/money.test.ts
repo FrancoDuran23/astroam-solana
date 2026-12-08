@@ -63,16 +63,9 @@ test("a full session's total rounding error is 0 because amounts are always deri
   const readingsBytes = [0n, 12345n, MIB, MIB + 999n, 3n * MIB + 1n, 10n * MIB - 1n];
   let totalCharged = 0n;
   for (let i = 1; i < readingsBytes.length; i += 1) {
-    totalCharged += computeChargeDeltaRaw(
-      readingsBytes[i]!,
-      readingsBytes[i - 1]!,
-      PRICE_PER_MIB_RAW,
-    );
+    totalCharged += computeChargeDeltaRaw(readingsBytes[i]!, readingsBytes[i - 1]!, PRICE_PER_MIB_RAW);
   }
-  const expectedFinal = computeExpectedAmountRaw(
-    readingsBytes[readingsBytes.length - 1]!,
-    PRICE_PER_MIB_RAW,
-  );
+  const expectedFinal = computeExpectedAmountRaw(readingsBytes[readingsBytes.length - 1]!, PRICE_PER_MIB_RAW);
   assert.equal(totalCharged, expectedFinal);
 });
 

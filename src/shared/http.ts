@@ -11,10 +11,7 @@ import type { Reason } from "./reasons.ts";
 const RETRY_AFTER_SECONDS = 5;
 
 /** Builds the HTTP response for an unsigned M2 envelope (FC-R5, FT-R2). */
-export function unsignedResponse(
-  reason: Reason,
-  fields: Parameters<typeof buildUnsigned>[1],
-): Response {
+export function unsignedResponse(reason: Reason, fields: Parameters<typeof buildUnsigned>[1]): Response {
   const { body, status } = buildUnsigned(reason, fields);
   const headers = new Headers({ "content-type": "application/json" });
   if (status === 503) {

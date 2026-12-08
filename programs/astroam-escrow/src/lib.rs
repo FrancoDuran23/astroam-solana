@@ -93,7 +93,11 @@ fn custom(code: u32) -> ProgramError {
     ProgramError::Custom(code)
 }
 
-pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+pub fn process_instruction(
+    program_id: &Pubkey,
+    accounts: &[AccountInfo],
+    data: &[u8],
+) -> ProgramResult {
     let tag = *data.first().ok_or(ProgramError::InvalidInstructionData)?;
     match tag {
         TAG_INITIALIZE => initialize(program_id, accounts, data),
@@ -174,7 +178,10 @@ fn read_initialize(data: &[u8]) -> Result<(Pubkey, Pubkey), ProgramError> {
 
 fn read_pubkey(data: &[u8], at: usize) -> Result<Pubkey, ProgramError> {
     let mut bytes = [0u8; 32];
-    bytes.copy_from_slice(data.get(at..at + 32).ok_or(ProgramError::InvalidInstructionData)?);
+    bytes.copy_from_slice(
+        data.get(at..at + 32)
+            .ok_or(ProgramError::InvalidInstructionData)?,
+    );
     Ok(Pubkey::new_from_array(bytes))
 }
 
@@ -213,11 +220,14 @@ fn deposit(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Progra
     if *mint_info.key != cfg.mint {
         return Err(custom(ERR_MINT_MISMATCH));
     }
-    if *token_program.key != spl_token::id() || *system_program.key != solana_program::system_program::id() {
+    if *token_program.key != spl_token::id()
+        || *system_program.key != solana_program::system_program::id()
+    {
         return Err(ProgramError::IncorrectProgramId);
     }
 
-    let (escrow_pda, escrow_bump) = Pubkey::find_program_address(&[b"escrow", &escrow_id], program_id);
+    let (escrow_pda, escrow_bump) =
+        Pubkey::find_program_address(&[b"escrow", &escrow_id], program_id);
     let (vault_pda, vault_bump) = Pubkey::find_program_address(&[b"vault", &escrow_id], program_id);
     if *escrow.key != escrow_pda || *vault.key != vault_pda {
         return Err(ProgramError::InvalidSeeds);
@@ -255,12 +265,29 @@ fn deposit(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Progra
         &[&[b"vault", escrow_id.as_ref(), &[vault_bump]]],
     )?;
     invoke(
-        &spl_token::instruction::initialize_account3(&spl_token::id(), vault.key, mint_info.key, escrow.key)?,
+        &spl_token::instruction::initialize_account3(
+            &spl_token::id(),
+            vault.key,
+            mint_info.key,
+            escrow.key,
+        )?,
         &[vault.clone(), mint_info.clone()],
     )?;
     invoke(
-        &spl_token::instruction::transfer(&spl_token::id(), traveler_token.key, vault.key, traveler.key, &[], amount)?,
-        &[traveler_token.clone(), vault.clone(), traveler.clone(), token_program.clone()],
+        &spl_token::instruction::transfer(
+            &spl_token::id(),
+            traveler_token.key,
+            vault.key,
+            traveler.key,
+            &[],
+            amount,
+        )?,
+        &[
+            traveler_token.clone(),
+            vault.clone(),
+            traveler.clone(),
+            token_program.clone(),
+        ],
     )?;
 
     let clock = Clock::get()?;
@@ -318,10 +345,25 @@ fn top_up(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Program
     }
 
     invoke(
-        &spl_token::instruction::transfer(&spl_token::id(), traveler_token.key, vault.key, traveler.key, &[], amount)?,
-        &[traveler_token.clone(), vault.clone(), traveler.clone(), token_program.clone()],
+        &spl_token::instruction::transfer(
+            &spl_token::id(),
+            traveler_token.key,
+            vault.key,
+            traveler.key,
+            &[],
+            amount,
+        )?,
+        &[
+            traveler_token.clone(),
+            vault.clone(),
+            traveler.clone(),
+            token_program.clone(),
+        ],
     )?;
-    state.deposit = state.deposit.checked_add(amount).ok_or(ProgramError::InvalidArgument)?;
+    state.deposit = state
+        .deposit
+        .checked_add(amount)
+        .ok_or(ProgramError::InvalidArgument)?;
     write_deposit(escrow, state.deposit);
     write_active_at(escrow, Clock::get()?.unix_timestamp);
     Ok(())
@@ -366,7 +408,11 @@ fn claim(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramR
     if *token_program.key != spl_token::id() {
         return Err(ProgramError::IncorrectProgramId);
     }
-    require_meter(&cfg, instructions, &close_voucher_message(program_id, &state.escrow_id, cumulative))?;
+    require_meter(
+        &cfg,
+        instructions,
+        &close_voucher_message(program_id, &state.escrow_id, cumulative),
+    )?;
     let (vault_pda, _) = Pubkey::find_program_address(&[b"vault", &state.escrow_id], program_id);
     if *vault.key != vault_pda {
         return Err(ProgramError::InvalidSeeds);
@@ -385,7 +431,12 @@ fn claim(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramR
             &[],
             cumulative - state.claimed,
         )?,
-        &[vault.clone(), payee_token.clone(), escrow.clone(), token_program.clone()],
+        &[
+            vault.clone(),
+            payee_token.clone(),
+            escrow.clone(),
+            token_program.clone(),
+        ],
         &[&signer_seeds],
     )?;
     write_claimed(escrow, cumulative);
@@ -431,7 +482,11 @@ fn checkpoint(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Pro
     if cumulative <= state.attested {
         return Err(custom(ERR_NOTHING_TO_CLAIM));
     }
-    require_meter(&cfg, instructions, &close_voucher_message(program_id, &state.escrow_id, cumulative))?;
+    require_meter(
+        &cfg,
+        instructions,
+        &close_voucher_message(program_id, &state.escrow_id, cumulative),
+    )?;
     write_attested(escrow, cumulative);
     Ok(())
 }
@@ -473,7 +528,11 @@ fn close(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramR
     if *token_program.key != spl_token::id() {
         return Err(ProgramError::IncorrectProgramId);
     }
-    require_meter(&cfg, instructions, &close_voucher_message(program_id, &state.escrow_id, cumulative))?;
+    require_meter(
+        &cfg,
+        instructions,
+        &close_voucher_message(program_id, &state.escrow_id, cumulative),
+    )?;
 
     let (vault_pda, _) = Pubkey::find_program_address(&[b"vault", &state.escrow_id], program_id);
     if *vault.key != vault_pda {
@@ -497,7 +556,12 @@ fn close(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramR
                 &[],
                 unpaid,
             )?,
-            &[vault.clone(), payee_token.clone(), escrow.clone(), token_program.clone()],
+            &[
+                vault.clone(),
+                payee_token.clone(),
+                escrow.clone(),
+                token_program.clone(),
+            ],
             &[&signer_seeds],
         )?;
     }
@@ -511,7 +575,12 @@ fn close(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramR
                 &[],
                 refund_amount,
             )?,
-            &[vault.clone(), traveler_token.clone(), escrow.clone(), token_program.clone()],
+            &[
+                vault.clone(),
+                traveler_token.clone(),
+                escrow.clone(),
+                token_program.clone(),
+            ],
             &[&signer_seeds],
         )?;
     }
@@ -538,7 +607,10 @@ fn refund(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
         return Err(custom(ERR_ALREADY_SETTLED));
     }
     let clock = Clock::get()?;
-    let opens_at = state.active_at.checked_add(cfg.timeout).ok_or(ProgramError::InvalidArgument)?;
+    let opens_at = state
+        .active_at
+        .checked_add(cfg.timeout)
+        .ok_or(ProgramError::InvalidArgument)?;
     if clock.unix_timestamp < opens_at {
         return Err(custom(ERR_TIMEOUT));
     }
@@ -569,7 +641,12 @@ fn refund(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
                 &[],
                 pay,
             )?,
-            &[vault.clone(), payee_token.clone(), escrow.clone(), token_program.clone()],
+            &[
+                vault.clone(),
+                payee_token.clone(),
+                escrow.clone(),
+                token_program.clone(),
+            ],
             &[&signer_seeds],
         )?;
     }
@@ -583,7 +660,12 @@ fn refund(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
                 &[],
                 give_back,
             )?,
-            &[vault.clone(), traveler_token.clone(), escrow.clone(), token_program.clone()],
+            &[
+                vault.clone(),
+                traveler_token.clone(),
+                escrow.clone(),
+                token_program.clone(),
+            ],
             &[&signer_seeds],
         )?;
     }
@@ -607,7 +689,9 @@ struct Escrow {
     settled: bool,
     bump: u8,
     escrow_id: [u8; 32],
-    /// All zeros when the deposit registered none.
+    /// All zeros when the deposit registered none. No instruction reads it:
+    /// a session key cannot sign a voucher, so the field is storage only.
+    #[allow(dead_code)]
     session_key: Pubkey,
     /// Already paid to AstroAm by `claim`. Never above `deposit`.
     claimed: u64,
@@ -617,7 +701,10 @@ struct Escrow {
 }
 
 fn load_config(program_id: &Pubkey, account: &AccountInfo) -> Result<Config, ProgramError> {
-    if account.owner != program_id || account.data_len() < CONFIG_LEN || account.data.borrow()[0] != 2 {
+    if account.owner != program_id
+        || account.data_len() < CONFIG_LEN
+        || account.data.borrow()[0] != 2
+    {
         return Err(custom(ERR_ESCROW_MISSING));
     }
     let raw = account.data.borrow();
@@ -630,7 +717,10 @@ fn load_config(program_id: &Pubkey, account: &AccountInfo) -> Result<Config, Pro
 }
 
 fn load_escrow(program_id: &Pubkey, account: &AccountInfo) -> Result<Escrow, ProgramError> {
-    if account.owner != program_id || account.data_len() < LEGACY_ESCROW_LEN || account.data.borrow()[0] != 1 {
+    if account.owner != program_id
+        || account.data_len() < LEGACY_ESCROW_LEN
+        || account.data.borrow()[0] != 1
+    {
         return Err(custom(ERR_ESCROW_MISSING));
     }
     let raw = account.data.borrow();
@@ -645,8 +735,16 @@ fn load_escrow(program_id: &Pubkey, account: &AccountInfo) -> Result<Escrow, Pro
     if *account.key != expected || raw[50] != bump {
         return Err(ProgramError::InvalidSeeds);
     }
-    let claimed = if with_claims { u64::from_le_bytes(raw[115..123].try_into().unwrap()) } else { 0 };
-    let mut attested = if with_attested { u64::from_le_bytes(raw[123..131].try_into().unwrap()) } else { claimed };
+    let claimed = if with_claims {
+        u64::from_le_bytes(raw[115..123].try_into().unwrap())
+    } else {
+        0
+    };
+    let mut attested = if with_attested {
+        u64::from_le_bytes(raw[123..131].try_into().unwrap())
+    } else {
+        claimed
+    };
     if attested < claimed {
         attested = claimed;
     }
@@ -657,7 +755,11 @@ fn load_escrow(program_id: &Pubkey, account: &AccountInfo) -> Result<Escrow, Pro
         settled: raw[49] == 1,
         bump,
         escrow_id,
-        session_key: if with_claims { Pubkey::new_from_array(raw[83..115].try_into().unwrap()) } else { Pubkey::default() },
+        session_key: if with_claims {
+            Pubkey::new_from_array(raw[83..115].try_into().unwrap())
+        } else {
+            Pubkey::default()
+        },
         claimed,
         attested,
     })
@@ -729,8 +831,12 @@ fn voucher_signer(instructions: &AccountInfo, expected: &[u8]) -> Result<Pubkey,
     if pubkey_ix != u16::MAX || message_ix != u16::MAX {
         return Err(custom(ERR_BAD_VOUCHER));
     }
-    let pubkey_bytes = data.get(pubkey_offset..pubkey_offset + 32).ok_or(custom(ERR_BAD_VOUCHER))?;
-    let message = data.get(message_offset..message_offset + message_size).ok_or(custom(ERR_BAD_VOUCHER))?;
+    let pubkey_bytes = data
+        .get(pubkey_offset..pubkey_offset + 32)
+        .ok_or(custom(ERR_BAD_VOUCHER))?;
+    let message = data
+        .get(message_offset..message_offset + message_size)
+        .ok_or(custom(ERR_BAD_VOUCHER))?;
     if message != expected {
         return Err(custom(ERR_BAD_VOUCHER));
     }
@@ -739,7 +845,14 @@ fn voucher_signer(instructions: &AccountInfo, expected: &[u8]) -> Result<Pubkey,
     Ok(Pubkey::new_from_array(raw))
 }
 
-fn write_config(config: &AccountInfo, payee: &Pubkey, mint: &Pubkey, timeout: i64, bump: u8, meter: &Pubkey) {
+fn write_config(
+    config: &AccountInfo,
+    payee: &Pubkey,
+    mint: &Pubkey,
+    timeout: i64,
+    bump: u8,
+    meter: &Pubkey,
+) {
     let mut raw = config.data.borrow_mut();
     raw[0] = 2;
     raw[1..33].copy_from_slice(payee.as_ref());
@@ -764,5 +877,37 @@ mod layout_tests {
         assert_eq!(&message[54..86], &[0x22; 32]);
         assert_eq!(&message[86..94], &500_000u64.to_le_bytes());
         assert_eq!(message.len(), 94);
+    }
+
+    /// Every u64 amount survives the bytes the ed25519 precompile checks.
+    #[test]
+    fn voucher_message_roundtrips_any_amount() {
+        let mut state = 0xA570_E5C0_u64;
+        for i in 0..2_000u32 {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            let amount = if i == 0 {
+                0
+            } else if i == 1 {
+                u64::MAX
+            } else {
+                state
+            };
+            let mut program = [0u8; 32];
+            let mut escrow_id = [0u8; 32];
+            program[0] = state.to_le_bytes()[0];
+            escrow_id[31] = state.to_le_bytes()[1];
+            let message =
+                close_voucher_message(&Pubkey::new_from_array(program), &escrow_id, amount);
+            assert_eq!(message.len(), 94);
+            assert_eq!(&message[..22], VOUCHER_PREFIX);
+            assert_eq!(&message[22..54], &program);
+            assert_eq!(&message[54..86], &escrow_id);
+            assert_eq!(
+                u64::from_le_bytes(message[86..94].try_into().unwrap()),
+                amount
+            );
+        }
     }
 }

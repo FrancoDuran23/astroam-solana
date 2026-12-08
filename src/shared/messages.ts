@@ -73,7 +73,7 @@ export type Message1 = z.infer<typeof message1Schema>;
 
 // Derived from `REASONS` (reasons.ts) instead of its own literal list, so the
 // two tables can never drift apart (review finding, Lote B).
-const reasonSchema = z.custom<Reason>(isReason, { message: "must be a reason known to REASONS" });
+const reasonSchema = z.custom<Reason>(isReason, { error: "must be a reason known to REASONS" });
 
 /** Message 2, signed branch (VE-R7). */
 export const message2SignedSchema = z.object({
@@ -122,7 +122,7 @@ export const message2UnsignedSchema = z
     detail: z.string(),
   })
   .refine((message) => message.retryable === retryableFor(message.reason), {
-    message: "retryable must match REASONS table for this reason",
+    error: "retryable must match REASONS table for this reason",
     path: ["retryable"],
   });
 
@@ -160,9 +160,6 @@ export function buildUnsigned(
   return { body, status: statusFor(reason) };
 }
 
-export const message2Schema = z.discriminatedUnion("status", [
-  message2SignedSchema,
-  message2UnsignedSchema,
-]);
+export const message2Schema = z.discriminatedUnion("status", [message2SignedSchema, message2UnsignedSchema]);
 
 export type Message2 = z.infer<typeof message2Schema>;

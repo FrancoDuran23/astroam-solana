@@ -1,11 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  computeCostRaw,
-  decidePolicy,
-  createPolicyEnforcer,
-  type ChannelBalancePort,
-} from "./PolicyEnforcer.ts";
+import { computeCostRaw, decidePolicy, createPolicyEnforcer, type ChannelBalancePort } from "./PolicyEnforcer.ts";
 import type { ConnectivityProvider, SimUsage } from "../providers/connectivity/ConnectivityProvider.ts";
 import type { ConnectivitySession } from "../models/ConnectivitySession.ts";
 
@@ -152,7 +147,12 @@ test("runOnce suspends the eSIM when the channel is exhausted", async () => {
 });
 
 test("runOnce does not touch the eSIM while the balance is healthy", async () => {
-  const { calls, provider } = recorder({ chargedMicroUsd: 2_600_000n, walletMicroUsd: 1_400_000n, status: "active", asOf: "" });
+  const { calls, provider } = recorder({
+    chargedMicroUsd: 2_600_000n,
+    walletMicroUsd: 1_400_000n,
+    status: "active",
+    asOf: "",
+  });
   const enforcer = createPolicyEnforcer({
     provider,
     pricePerMbRaw: PRICE_PER_MB_RAW,
@@ -169,7 +169,5 @@ test("creating the enforcer without a price fails unless one is provided", () =>
   const { provider } = recorder({ chargedMicroUsd: 0n, walletMicroUsd: 0n, status: "active", asOf: "" });
   assert.throws(() => createPolicyEnforcer({ provider }, {}), /PRICE_PER_MB_RAW/);
   assert.throws(() => createPolicyEnforcer({ provider }, { PRICE_PER_MB_RAW: "-5" }), /PRICE_PER_MB_RAW/);
-  assert.doesNotThrow(() =>
-    createPolicyEnforcer({ provider, pricePerMbRaw: PRICE_PER_MB_RAW }, {}),
-  );
+  assert.doesNotThrow(() => createPolicyEnforcer({ provider, pricePerMbRaw: PRICE_PER_MB_RAW }, {}));
 });

@@ -17,7 +17,9 @@ import { SOLANA_USDC_MINT } from "../shared/solana/constants.ts";
 import { encodeBase58 } from "../shared/solana/base58.ts";
 import type { SignedVoucher } from "../shared/solana/escrow.ts";
 
-const FIXTURE = fileURLToPath(new URL("../../programs/astroam-escrow/tests/fixtures/backend-transactions.json", import.meta.url));
+const FIXTURE = fileURLToPath(
+  new URL("../../programs/astroam-escrow/tests/fixtures/backend-transactions.json", import.meta.url),
+);
 
 // Every key comes from a one-byte seed, so the Rust test rebuilds the same ones.
 const SEEDS = { program: 1, payee: 3, traveler: 4, session: 5, operator: 7, meter: 9 };
@@ -63,7 +65,9 @@ function build() {
     },
     close: {
       cumulativeAtomic: "3500000",
-      instructions: plain(chain.closeInstructions({ escrowId: ESCROW_ID, voucher: meterVoucher(3_500_000n), traveler })),
+      instructions: plain(
+        chain.closeInstructions({ escrowId: ESCROW_ID, voucher: meterVoucher(3_500_000n), traveler }),
+      ),
     },
   };
 }

@@ -5,10 +5,7 @@ import { EVENT_TYPES, emit } from "./events.ts";
 
 test("every reason maps to exactly 200 or 503 (FT-R5)", () => {
   for (const [reason, mapping] of Object.entries(REASONS)) {
-    assert.ok(
-      mapping.status === 200 || mapping.status === 503,
-      `${reason} has an invalid status ${mapping.status}`,
-    );
+    assert.ok(mapping.status === 200 || mapping.status === 503, `${reason} has an invalid status ${mapping.status}`);
   }
 });
 

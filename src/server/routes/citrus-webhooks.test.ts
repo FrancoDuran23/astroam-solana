@@ -33,7 +33,13 @@ function seedDefundPendingRow(iccid: string): EsimRecordRow {
     chargedBaselineMicroUsd: 1_000_000n,
     pendingFund: null,
     defundPending: true,
-    defund: { solicitedAt: now, settlesInMinutes: 15, estimatedReturnMicroUsd: 0n, returnedMicroUsd: null, settledAt: null },
+    defund: {
+      solicitedAt: now,
+      settlesInMinutes: 15,
+      estimatedReturnMicroUsd: 0n,
+      returnedMicroUsd: null,
+      settledAt: null,
+    },
     closing: null,
     lpaString: "LPA:1$smdp$http",
     qrCode: "data:image/png;base64,qr",
@@ -43,9 +49,7 @@ function seedDefundPendingRow(iccid: string): EsimRecordRow {
   };
 }
 
-async function withHooks(
-  fn: (baseUrl: string, store: ReturnType<typeof openEsimStore>) => Promise<void>,
-) {
+async function withHooks(fn: (baseUrl: string, store: ReturnType<typeof openEsimStore>) => Promise<void>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "citrus-webhooks-route-"));
   const store = openEsimStore(path.join(dir, "esim.json"));
   const log = WebhookEventLog.open(path.join(dir, "events.jsonl"));

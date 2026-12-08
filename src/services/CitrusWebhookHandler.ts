@@ -28,11 +28,7 @@ const SIGNATURE_RE = /^(?:sha256=)?([0-9a-fA-F]{64})$/;
  * (Citrus does not document the exact format — spec v2 §12.4). `undefined`
  * or a malformed header is invalid, never thrown for.
  */
-export function verifyCitrusSignature(
-  body: Buffer,
-  signatureHeader: string | undefined,
-  secret: string,
-): boolean {
+export function verifyCitrusSignature(body: Uint8Array, signatureHeader: string | undefined, secret: string): boolean {
   if (signatureHeader === undefined || signatureHeader === "" || secret === "") return false;
   const match = SIGNATURE_RE.exec(signatureHeader.trim());
   if (match === null) return false;
@@ -237,7 +233,7 @@ function returnedUsdFromPayload(payload: unknown): number | undefined {
 function safeStringify(value: unknown): string {
   try {
     const seen = new WeakSet<object>();
-    return JSON.stringify(value, (_key, v) => {
+    return JSON.stringify(value, (_key, v: unknown) => {
       if (typeof v === "object" && v !== null) {
         if (seen.has(v)) return "[circular]";
         seen.add(v);
